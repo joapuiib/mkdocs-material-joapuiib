@@ -317,6 +317,7 @@ La resposta també pot ser una taula:
 | `quiz-match`  | `esquerra -> dreta`                     | Sense efecte      | Automàtica, parcial              |
 | `quiz-order`  | Elements en l'ordre correcte            | Sense efecte      | Automàtica, parcial              |
 | `quiz-essay`  | Cap                                     | Sense efecte      | Manual                           |
+| `quiz-git`    | Passos amb `<i data-check>`             | Terminal en línia | Automàtica, per passos           |
 
 ## Esdeveniment `quiz:answered`
 

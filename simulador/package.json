@@ -1,0 +1,25 @@
+{
+  "name": "simulador",
+  "version": "1.0.0",
+  "description": "Simulador de Git per als blocs /// git-terminal i quiz-git del tema",
+  "scripts": {
+    "test": "node test/pager.mjs > /dev/null && node test/run.mjs test/merge-ff.sh > /dev/null && node test/graph.mjs test/branques.sh bloc2_exercici > /dev/null && node test/graph.mjs test/remots.sh bloc3_exercici_clone > /dev/null && node test/run.mjs test/avancat-extra.sh > /dev/null && node test/run.mjs test/introduccio.sh > /dev/null && node test/run.mjs test/estrategies.sh > /dev/null && node test/run.mjs test/branques.sh > /dev/null && node test/run.mjs test/remots.sh > /dev/null && node test/run.mjs test/remots-extra.sh > /dev/null",
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@replit/codemirror-vim": "^6.4.0",
+    "buffer": "^6.0.3",
+    "isomorphic-git": "^1.45.0",
+    "node-diff3": "^4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "type": "module"
+}

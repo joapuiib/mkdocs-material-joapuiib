@@ -167,3 +167,6 @@ cython_debug/
 
 # Vendored third-party bundles
 !material_joapuiib/templates/vendor/**/dist/
+
+# Simulador de Git
+simulador/node_modules/

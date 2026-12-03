@@ -36,6 +36,10 @@ Question blocks (``quiz-test`` is ``quiz`` with a name that fits an exam):
 - ``/// quiz-match``: each list item is ``left -> right``.
 - ``/// quiz-order``: list items in the correct order (shown shuffled).
 - ``/// quiz-essay``: free text, graded by hand.
+- ``/// quiz-git``: Git simulator in the page (see ``git_terminal``). The body is the
+  statement, with the steps marked with ``<i data-check="...">``. The answer carries the
+  steps completed (checked in the browser), the command log and the repository. Options:
+  ``repo``, ``repos``, ``files`` and ``hide_checks`` (evaluate without showing the result).
 
 ``demo: true`` on an ``/// exam`` only shows the questions (no name field,
 no export button): useful for documentation examples.
@@ -55,6 +59,8 @@ import re
 import xml.etree.ElementTree as etree
 
 import markdown
+
+from .git_terminal import OPTIONS as GIT_OPTIONS, gitsim_element
 from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension
 from pymdownx.blocks.block import (
@@ -246,6 +252,27 @@ class QuizEssayBlock(QuizBlock):
     TYPE = "essay"
 
 
+class QuizGitBlock(QuizBlock):
+    """Question answered in an inline Git simulator: the body goes inside the simulator block."""
+    NAME = "quiz-git"
+    TYPE = "git"
+    OPTIONS = {"points": [1, type_number], **GIT_OPTIONS}
+
+    def on_create(self, parent: etree.Element) -> etree.Element:
+        quiz = etree.SubElement(parent, "div", {"class": "quiz", "data-quiz-type": self.TYPE})
+        quiz.set("data-quiz-points", str(self.options["points"]))
+        if self.argument:
+            etree.SubElement(quiz, "div", {"class": "quiz-question"}).text = self.argument
+        gitsim_element(quiz, self.options, mode="inline")
+        return quiz
+
+    def on_add(self, block: etree.Element) -> etree.Element:
+        return next(c for c in block if "gitsim" in (c.get("class") or "").split())
+
+    def on_end(self, block: etree.Element) -> None:
+        pass
+
+
 # ---------------------------------------------------------------- exam
 
 def _raw(li: etree.Element) -> str:
@@ -300,7 +327,7 @@ def _penalty(quiz: etree.Element, points: float, divisor: int) -> None:
         quiz.set("data-quiz-penalty-pct", f"{round(100 / divisor, 1):g}")
 
 
-def _secure_quiz(quiz: etree.Element, qid: str) -> dict:
+def _secure_quiz(quiz: etree.Element, qid: str, exam_id: str = "") -> dict:
     """Strip the solution from a quiz and return it as a dict for the grader."""
     qtype = quiz.get("data-quiz-type", "choice")
     points = float(quiz.attrib.get("data-quiz-points", 1))
@@ -314,6 +341,15 @@ def _secure_quiz(quiz: etree.Element, qid: str) -> dict:
             quiz.remove(child)
     items_list = next((c for c in quiz if c.tag == "ul"), None)
     items = items_list.findall("li") if items_list is not None else []
+
+    if qtype == "git":
+        # Graded in the browser: the answer says which steps were completed. Each question keeps
+        # its own simulator state, named after the exam and the question.
+        gitsim = next((c for c in quiz if "gitsim" in (c.get("class") or "").split()), None)
+        if gitsim is not None and not gitsim.get("data-id"):
+            gitsim.set("data-id", f"exam:{exam_id}:{qid}")
+        solution.update(type="git")
+        return solution
 
     if qtype == "choice":
         correct = []
@@ -423,7 +459,7 @@ class ExamTreeprocessor(Treeprocessor):
                     text = "".join(t for el in quiz.iter() if el.get("class") != "quiz-options"
                                    for t in (el.text,) if t)
                 qid = f"q{n}-{hashlib.sha1(text.encode()).hexdigest()[:6]}"
-                solutions[qid] = _secure_quiz(quiz, qid)
+                solutions[qid] = _secure_quiz(quiz, qid, exam.get("data-exam-id"))
             SOLUTIONS[exam.get("data-exam-id")] = solutions
 
         # Outside an exam, match and order are practice questions: the page checks them.
@@ -450,7 +486,7 @@ class QuizExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md, block_mgr):  # noqa: N802 (markdown API)
         for block in (QuizBlock, QuizTestBlock, QuizTextBlock, QuizMatchBlock,
-                      QuizOrderBlock, QuizEssayBlock):
+                      QuizOrderBlock, QuizEssayBlock, QuizGitBlock):
             block_mgr.register(block, self.getConfigs())
         block_mgr.register(ExamBlock, self.getConfigs())
         md.treeprocessors.register(ExamTreeprocessor(md), "exam", 25)

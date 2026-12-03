@@ -51,6 +51,14 @@ Extensions de [Python-Markdown](https://python-markdown.github.io/extensions/) q
     Bloc `/// exam` per fer exàmens en el navegador sense la solució en l'HTML i exportar les respostes xifrades.
 
     [:lucide-arrow-right: Documentació](exam.md)
+
+-   :lucide-square-terminal:{ .lg .middle } __Terminal de Git__
+
+    ---
+
+    Bloc `/// git-terminal` amb un simulador de Git en el navegador que comprova els passos dels exercicis.
+
+    [:lucide-arrow-right: Documentació](git-terminal.md)
 ///
 
 ## Extensions de tercers

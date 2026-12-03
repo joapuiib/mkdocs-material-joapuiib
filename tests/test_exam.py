@@ -190,3 +190,46 @@ def test_lockdown_exposes_only_a_salted_hash_of_the_unlock_password():
     assert "data-exam-lockdown" in html
     assert f'data-exam-unlock="{hashlib.sha256(b"demo:secret").hexdigest()}"' in html
     assert "secret" not in html
+
+
+GIT_EXAM = """
+/// exam | Git
+    id: git
+
+//// quiz-git | Crea una branca
+    repo: ~/ex
+    hide_checks: true
+    points: 2
+
+1. Crea el repositori. <i data-check="repo()"></i>
+2. Crea `develop`. <i data-check="branch('develop')"></i>
+////
+///
+"""
+
+
+def test_git_question_is_an_inline_simulator():
+    html = render(GIT_EXAM)
+    qid = next(iter(quiz.SOLUTIONS["git"]))
+    assert 'data-quiz-type="git"' in html
+    assert 'data-mode="inline"' in html and 'data-repo="~/ex"' in html and "data-hide-checks" in html
+    assert f'data-id="exam:git:{qid}"' in html  # each question keeps its own simulator state
+    assert "data-check=\"repo()\"" in html  # steps are checked in the browser
+    assert quiz.SOLUTIONS["git"][qid] == {"points": 2.0, "question": "Crea una branca", "type": "git"}
+
+
+def test_git_scoring():
+    sol = {"type": "git", "points": 2}
+    assert examtool.score(sol, {"done": ["0"], "total": 2}) == 0.5
+    assert examtool.score(sol, {"done": ["0", "1"], "total": 2}) == 1.0
+    assert examtool.score(sol, None) == 0.0
+    assert examtool.score(sol, {"done": [], "total": 0}) == 0.0
+
+
+def test_write_git(tmp_path):
+    solutions = {"q1-abc": {"type": "git", "points": 1, "question": "Git"}}
+    answer = {"done": [], "total": 1, "log": ["[2026-12-03 10:00:00] ~$ git init ex"],
+              "repo": base64.b64encode(b"tgz").decode()}
+    examtool.write_git(tmp_path, solutions, {"name": "Ada Lovelace", "answers": {"q1-abc": answer}})
+    assert (tmp_path / "Ada_Lovelace-q1-abc.tgz").read_bytes() == b"tgz"
+    assert "git init ex" in (tmp_path / "Ada_Lovelace-q1-abc-historial.txt").read_text()
