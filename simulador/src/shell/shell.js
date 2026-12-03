@@ -22,11 +22,11 @@ const HELP = `Ordres disponibles en el simulador:
   ${ansi.bold('Altres')}
     download ruta  ${ansi.dim('(descarrega un fitxer, o un directori comprimit en .tgz)')}
     bash script.sh, source script.sh  ${ansi.dim('(executen un script: ordres, if [ ... ]; then ... fi)')}
-    clear, history, whoami, hostname, date [+%Y%m%d], export VAR=valor, help
+    clear, history, whoami, hostname, date [+%Y%m%d], export VAR=valor, exit, help
   ${ansi.bold('Dreceres de teclat')}
     Tab completa, ↑/↓ recorren l'historial, Ctrl+R busca en l'historial,
     Ctrl+L neteja la pantalla (l'eixida anterior continua amunt; clear l'esborra),
-    Ctrl+U esborra la línia, Alt+Retrocés esborra una paraula
+    Ctrl+U esborra la línia, Alt+Retrocés esborra una paraula, Ctrl+D tanca la terminal
   ${ansi.bold('Git')}
     git help  ${ansi.dim("(mostra les ordres de Git que admet el simulador)")}
   ${ansi.bold('GitHub (simulat)')}
@@ -478,6 +478,8 @@ const BUILTINS = {
   async less(args, io) { return pagerCmd.call(this, 'less', args, io); },
   async more(args, io) { return pagerCmd.call(this, 'more', args, io); },
   clear(_args, io) { io.clear(); return 0; },
+  // Tanca el panell de la terminal (en els scripts, `exit` l'atén runScript).
+  exit(_args, io) { io.exit?.(); return 0; },
   whoami(_args, io) { io.write(USER + '\n'); return 0; },
   hostname(_args, io) { io.write(HOST + '\n'); return 0; },
   date(args, io) {

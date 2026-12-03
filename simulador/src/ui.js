@@ -438,6 +438,17 @@ class Terminal {
       e.preventDefault();
       this.write(this.getPrompt() + this.input.value + '^C\n');
       this.input.value = '';
+    } else if (e.key === 'd' && e.ctrlKey && !e.altKey && !e.metaKey) {
+      // Com en bash: amb la línia buida és `exit`; si no, esborra el caràcter del cursor.
+      e.preventDefault();
+      const { value, selectionStart: start, selectionEnd: end } = this.input;
+      if (!value) {
+        this.write(this.getPrompt() + 'exit\n');
+        await this.onCommand('exit');
+        return;
+      }
+      this.input.value = value.slice(0, start) + value.slice(start === end ? end + 1 : end);
+      this.input.selectionStart = this.input.selectionEnd = start;
     } else if (e.key === 'u' && e.ctrlKey) {
       e.preventDefault();
       this.input.value = this.input.value.slice(this.input.selectionStart);
@@ -702,6 +713,8 @@ export class Simulator {
       },
       download: saveFile,
       pager: (text, opts) => this.term.page(text, opts),
+      // El bloc en línia no té panell per tancar.
+      exit: () => { if (!this.inline) this.close(); },
     };
     this.shell = new Shell({ fs: this.fs, io, history: this.loadState('history', []) });
     const cwd = this.loadState('cwd', HOME);
@@ -1071,7 +1084,8 @@ export class Simulator {
     } else if (words[0] === 'git' && words[1] === 'config') {
       candidates = this.configCandidates(before.endsWith(' ') ? words.slice(2) : words.slice(2, -1));
     } else {
-      candidates = this.pathCandidates(word);
+      // `cd` només accepta directoris.
+      candidates = this.pathCandidates(word, { dirsOnly: words[0] === 'cd' });
       const refCmds = ['switch', 'checkout', 'merge', 'rebase', 'branch', 'log', 'diff', 'reset', 'show', 'tag', 'push', 'pull', 'fetch', 'remote'];
       if (words[0] === 'git' && refCmds.includes(words[1])) {
         const repo = this.shell.findRepo();
@@ -1118,13 +1132,14 @@ export class Simulator {
     return [...CONFIG_KEYS, ...existing];
   }
 
-  pathCandidates(word) {
+  pathCandidates(word, { dirsOnly = false } = {}) {
     const slash = word.lastIndexOf('/');
     const dirPart = slash >= 0 ? word.slice(0, slash + 1) : '';
     const dir = this.shell.resolve(dirPart || '.');
     if (!this.fs.isDir(dir)) return [];
     return this.fs.readdirSync(dir)
       .filter((n) => n !== '.git' || word.includes('.git'))
+      .filter((n) => !dirsOnly || this.fs.isDir(`${dir}/${n}`))
       .map((n) => dirPart + n + (this.fs.isDir(`${dir}/${n}`) ? '/' : ''));
   }
 
