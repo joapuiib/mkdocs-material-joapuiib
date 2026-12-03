@@ -15,6 +15,8 @@ import { installTooltips } from './tooltip.js';
 import { Checkpoints } from './checkpoints.js';
 
 const STORE = 'gitsim:v1';
+const GITCONFIG_KEY = 'gitconfig';
+const GITCONFIG = `${HOME}/.gitconfig`;
 // Autocompletat de git config: claus que llig el simulador.
 const CONFIG_KEYS = [
   'user.name', 'user.email', 'init.defaultBranch', 'core.editor', 'core.pager',
@@ -99,6 +101,14 @@ function load(key, fallback) {
     return v ? JSON.parse(v) : fallback;
   } catch {
     return fallback;
+  }
+}
+
+function remove(key) {
+  try {
+    localStorage.removeItem(`${STORE}:${key}`);
+  } catch {
+    // Sense localStorage no hi ha res a esborrar.
   }
 }
 
@@ -575,6 +585,9 @@ export class Simulator {
     // Amb data-hide-checks es comproven els passos però no es mostra el resultat (exàmens).
     this.hideChecks = anchor.hasAttribute('data-hide-checks');
     this.id = anchor.dataset.id || (this.inline ? `${location.pathname}#${inlineIndex(anchor)}` : location.pathname);
+    // Sistema de fitxers (amb l'historial i el directori actual): per defecte, el de l'exercici.
+    // Els exercicis encadenats indiquen el mateix data-fs per continuar el mateix repositori.
+    this.fsId = anchor.dataset.fs || this.id;
     this.repoPath = anchor.dataset.repo || null;
     // Altres repositoris que comproven els passos: data-repos="clone=~/b3_clone;github=/srv/..."
     this.extraRepos = parseRepos(anchor.dataset.repos, HOME);
@@ -603,10 +616,49 @@ export class Simulator {
     queueMicrotask(() => this.notify());
   }
 
-  // Clau de localStorage de l'estat de la terminal: compartit en el mode de pàgina,
-  // propi de cada bloc en el mode en línia.
+  // Clau de localStorage del sistema de fitxers, l'historial i el directori actual.
   key(name) {
+    return `fs:${this.fsId}:${name}`;
+  }
+
+  // Clau de les versions anteriors: un sistema de fitxers compartit per totes les pàgines
+  // i un de propi per a cada bloc en línia.
+  legacyKey(name) {
     return this.inline ? `inline:${this.id}:${name}` : name;
+  }
+
+  loadState(name, fallback) {
+    const value = load(this.key(name), undefined);
+    return value === undefined ? load(this.legacyKey(name), fallback) : value;
+  }
+
+  // Primera vegada amb la clau nova: el bloc en línia recupera el seu sistema de fitxers i el
+  // mode de pàgina copia només els directoris de l'exercici del sistema de fitxers compartit.
+  migrateFs() {
+    const data = load(this.legacyKey('fs'), null);
+    if (!data) return null;
+    if (this.inline) {
+      this.legacy = true;
+      return data;
+    }
+    let old;
+    try {
+      old = MemFS.fromJSON(data);
+    } catch {
+      return null;
+    }
+    const fs = new MemFS();
+    const dirs = [
+      ...(this.repoPath ? this.allDirs() : []),
+      ...this.files.map(([dest]) => normalize(dest.replace(/^~/, HOME))),
+      GITCONFIG,
+    ];
+    for (const dir of dirs) {
+      const tree = old.exportTree(dir);
+      if (tree) fs.importTree(dir, tree);
+    }
+    fs.mkdirSync(HOME, true);
+    return fs.toJSON();
   }
 
   // Esdeveniment per a qui integra el simulador (l'examen): l'estat ha canviat.
@@ -635,7 +687,7 @@ export class Simulator {
   }
 
   initFs() {
-    const data = load(this.key('fs'), null);
+    const data = load(this.key('fs'), null) || this.migrateFs();
     try {
       this.fs = data ? MemFS.fromJSON(data) : new MemFS();
     } catch {
@@ -651,11 +703,14 @@ export class Simulator {
       download: saveFile,
       pager: (text, opts) => this.term.page(text, opts),
     };
-    this.shell = new Shell({ fs: this.fs, io, history: load(this.key('history'), []) });
-    const cwd = load(this.key('cwd'), HOME);
+    this.shell = new Shell({ fs: this.fs, io, history: this.loadState('history', []) });
+    const cwd = this.loadState('cwd', HOME);
     if (this.fs.isDir(cwd)) this.shell.cwd = cwd;
+    // L'estat antic d'un bloc en línia només era seu: un cop llegit, ja no cal.
+    if (this.legacy) for (const name of ['fs', 'history', 'cwd']) remove(this.legacyKey(name));
     this.seedConfig();
     this.seedFiles();
+    this.persist();
   }
 
   // Copia els fitxers de l'exercici (p. ex. l'script de preparació) si encara no hi són.
@@ -677,9 +732,31 @@ export class Simulator {
     }
   }
 
+  // ~/.gitconfig és el mateix en totes les terminals (pàgines i blocs en línia): es guarda a
+  // part i es copia en el sistema de fitxers de cada terminal abans de cada ordre.
+  syncConfigIn() {
+    const shared = load(GITCONFIG_KEY, null);
+    if (shared === null || shared === this.configSeen) return;
+    this.fs.mkdirSync(HOME, true);
+    this.fs.writeFileSync(GITCONFIG, shared);
+    this.configSeen = shared;
+  }
+
+  // Només es guarda si l'ha canviat aquesta terminal: una terminal amb una còpia antiga
+  // no sobreescriu els canvis d'una altra.
+  syncConfigOut() {
+    const current = this.fs.isFile(GITCONFIG) ? this.fs.readFileSync(GITCONFIG, 'utf8') : null;
+    if (current === this.configSeen) return;
+    save(GITCONFIG_KEY, current);
+    this.configSeen = current;
+  }
+
   // Configuració inicial: els àlies lg i lga que s'expliquen en els apunts.
   seedConfig() {
-    const path = `${HOME}/.gitconfig`;
+    this.configSeen = undefined;
+    this.syncConfigIn();
+    if (this.configSeen !== undefined) return;
+    const path = GITCONFIG;
     if (this.fs.exists(path)) return;
     const cfg = new ConfigFile(this.fs, path);
     cfg.set('alias.lg1', "log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)'");
@@ -688,6 +765,7 @@ export class Simulator {
   }
 
   persist() {
+    this.syncConfigOut();
     save(this.key('fs'), this.fs.toJSON());
     save(this.key('history'), this.shell.history.slice(-500));
     save(this.key('cwd'), this.shell.cwd);
@@ -960,6 +1038,7 @@ export class Simulator {
   run(cmd) {
     this.queue = this.queue.then(async () => {
       if (cmd.trim()) this.addLog(`${this.shell.displayPath(this.shell.cwd)}$ ${cmd.trim()}`);
+      this.syncConfigIn();
       try {
         await this.shell.run(cmd);
       } catch (e) {

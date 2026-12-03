@@ -46,12 +46,19 @@ opcions indiquen on es comproven els passos:
     repo: ~/bloc2_exercici
 ///
 
-1. Crea un repositori de Git anomenat `bloc2_exercici`. <i data-check="repo()"></i>
-2. Crea una branca `develop`. <i data-check="branch('develop')"></i>
+1. Crea un repositori de Git anomenat `bloc2_exercici`.
+
+    ///> check | repo()
+
+2. Crea una branca `develop`.
+
+    ///> check | branch('develop')
 ````
 
 - __`id`__: (opcional) identificador del progrés que es guarda en el navegador. Per defecte, la
     ruta de la pàgina (mode `page`) o la ruta i la posició del bloc (mode `inline`).
+- __`fs`__: (opcional) identificador del sistema de fitxers, de l'historial d'ordres i del
+    directori actual. Per defecte, el valor d'`id`. Vegeu [Sistema de fitxers](#sistema-de-fitxers).
 - __`repo`__: directori on es comproven els passos (`~/nom`). Sense `repo`, la terminal
     funciona però no comprova cap pas.
 - __`repos`__: (opcional) altres repositoris que fan servir les comprovacions, amb el format
@@ -66,12 +73,10 @@ opcions indiquen on es comproven els passos:
         | Valor    | Significat                                                                                   |
         |----------|----------------------------------------------------------------------------------------------|
         | `page`   | Per defecte. Una targeta obri un __panell fix__ a la dreta que comprova tots els passos de la pàgina. |
-        | `inline` | La terminal va __dins del bloc__, amb un sistema de fitxers propi, i només comprova els passos del bloc. |
+        | `inline` | La terminal va __dins del bloc__ i només comprova els passos del bloc.                       |
 
 - __`hide_checks`__: (opcional) `true` comprova els passos però no en mostra el resultat: no
     hi ha marques en l'enunciat ni barra de progrés. S'utilitza en els exàmens.
-
-!!! important "Els passos van marcats amb HTML perquè `attr_list` no pot afegir atributs als elements d'una llista."
 
 ### Mode de pàgina
 
@@ -95,9 +100,6 @@ repositori arriba a l'estat que demana l'enunciat.
 ///
 ````
 
-Totes les pàgines del lloc comparteixen el mateix sistema de fitxers. Per això, cada exercici
-treballa en un directori diferent (`repo`).
-
 ### Mode en línia
 
 El mode `inline` serveix per resoldre un exercici concret dins de la pàgina, per exemple en una
@@ -108,8 +110,13 @@ solució desplegable. El contingut del bloc és l'enunciat i la terminal es most
     mode: inline
     repo: ~/exercici3
 
-1. Crea el repositori `exercici3`. <i data-check="repo()"></i>
-2. Crea un _commit_ amb el fitxer `README.md`. <i data-check="inTree('HEAD', 'README.md')"></i>
+1. Crea el repositori `exercici3`.
+
+    ///> check | repo()
+
+2. Crea un _commit_ amb el fitxer `README.md`.
+
+    ///> check | inTree('HEAD', 'README.md')
 ///
 ````
 
@@ -120,19 +127,44 @@ solució desplegable. El contingut del bloc és l'enunciat i la terminal es most
         mode: inline
         repo: ~/exercici3
 
-    1. Crea el repositori `exercici3`. <i data-check="repo()"></i>
-    2. Crea un _commit_ amb el fitxer `README.md`. <i data-check="inTree('HEAD', 'README.md')"></i>
+    1. Crea el repositori `exercici3`.
+
+        ///> check | repo()
+
+    2. Crea un _commit_ amb el fitxer `README.md`.
+
+        ///> check | inTree('HEAD', 'README.md')
     ///
 
-Cada bloc en línia té el seu propi sistema de fitxers, historial i progrés, de manera que una
-pàgina pot tindre diverses terminals sense que es barregen. A més, els passos de la pàgina
-fora del bloc no es comproven en el mode en línia.
+Cada bloc en línia té el seu propi progrés i, per defecte, el seu propi sistema de fitxers, de
+manera que una pàgina pot tindre diverses terminals sense que es barregen. A més, els passos de
+la pàgina fora del bloc no es comproven en el mode en línia.
+
+### Sistema de fitxers
+
+Cada exercici té el seu __sistema de fitxers__, amb l'historial d'ordres i el directori actual,
+que es guarda en el navegador. Així, els exercicis no es barregen encara que treballen en el
+mateix directori, i reiniciar-ne un no afecta els altres.
+
+Quan un exercici continua el repositori d'un altre, tots dos indiquen el mateix valor de `fs`.
+El progrés continua sent el de cada exercici, perquè depén d'`id`:
+
+````markdown
+/// git-terminal | Exercici 4: Remots
+    id: remots
+    fs: bloc3
+    repo: ~/bloc3_exercici
+///
+````
+
+La configuració global de Git (`~/.gitconfig`) és la mateixa en totes les terminals del lloc:
+el que es configura amb `git config --global` (`user.name`, `user.email`, àlies...) es manté en
+la resta de pàgines i blocs en línia.
 
 ## Passos i comprovacions
 
-Cada pas és un element de llista amb un marcador `<i data-check="...">` al final. L'atribut
-conté una expressió de JavaScript que s'avalua contra l'estat del repositori després de cada
-ordre. Les comprovacions miren l'__estat__ i no les ordres, així que qualsevol camí correcte
+Cada pas és un element de llista que conté un bloc `///> check`. L'argument del bloc és una
+expressió de JavaScript que s'avalua contra l'estat del repositori després de cada ordre. Les comprovacions miren l'__estat__ i no les ordres, així que qualsevol camí correcte
 compleix el pas (`switch -c` o `checkout -b`, `add .` o `add fitxer`...).
 
 Els passos són __seqüencials i persistents__: només s'avalua el primer pas pendent (i els
@@ -140,21 +172,34 @@ següents, si també es compleixen), i un pas completat queda marcat encara que 
 després. En completar un pas, es guarda un punt de control: un clic en la icona del pas torna
 el repositori a l'estat d'aquell moment.
 
-El marcador accepta aquests atributs:
+Els blocs van dins de l'element de la llista, separats per una línia en blanc del text del pas
+i entre ells: sense aquesta línia, el primer bloc es llegeix com a part del text i, dins d'un
+bloc `/// git-terminal`, els següents queden fora del pas.
 
-- __`data-check`__: expressió que ha de ser certa per completar el pas.
-- __`data-key`__: (opcional) identificador del pas, perquè el progrés guardat no canvie si
-    s'afigen passos abans d'aquest. Per defecte, la posició del pas.
-- __`data-error`__: (opcional) expressió que detecta un error en el pas actual. Si és certa, el
-    pas es marca amb una :lucide-circle-x: i no es completa fins que es corregeix.
-- __`data-error-msg`__: (opcional) missatge que es mostra davall del pas i en la terminal quan
-    es detecta l'error.
+- __`///> check | expressió`__: expressió que ha de ser certa per completar el pas.
+- __`///# error | expressió # missatge`__: (opcional) error que es comprova mentre el pas és
+    l'actual. Si l'expressió és certa, el pas es marca amb una :lucide-circle-x: i no es completa
+    fins que es corregeix. El missatge, en Markdown, es mostra davall del pas i en la terminal.
+    Un pas pot tindre diversos errors: es mostra el primer que es compleix.
 
-```html
-<i data-check="merges('develop') === 0 && commits('develop') >= 5"
-   data-error="merges('develop') > 0"
-   data-error-msg="La branca develop té un commit de fusió: integra les branques amb git merge --squash."></i>
-```
+````markdown
+1. Integra les branques en `develop` sense fer cap _commit_ de fusió.
+
+    ///> check | merges('develop') === 0 && commits('develop') >= 5
+
+    ///# error | merges('develop') > 0 # La branca `develop` té un _commit_ de fusió: integra les branques amb `git merge --squash`.
+````
+
+Si el missatge necessita més d'una línia, el bloc `error` també es pot escriure en la forma
+de diverses línies, amb la condició com a argument i el missatge com a contingut:
+
+````markdown
+    /// error | merges('develop') > 0
+    La branca `develop` té un _commit_ de fusió.
+
+    Integra les branques amb `git merge --squash`.
+    ///
+````
 
 ### Funcions de comprovació
 
@@ -204,21 +249,7 @@ La terminal inclou una _shell_ mínima i una implementació de Git sobre
 - __Descàrrega__: el botó de descàrrega genera un `.tgz` amb el repositori i un fitxer
     `<repo>-historial.txt` amb les ordres executades i els passos completats.
 
-!!! warning "L'alumnat pot modificar el progrés i l'historial guardats en el navegador: no són una prova fiable de la feina feta."
-
 ## Ús en un examen
 
 Dins d'un bloc [`/// exam`](exam.md), la pregunta `quiz-git` mostra una terminal en línia.
 Vegeu [Pregunta de Git](exam.md#pregunta-de-git).
-
-## Desenvolupament
-
-El codi font del simulador està en la carpeta `simulador/` del repositori del tema i no es
-publica amb el paquet. Després de canviar-lo, cal tornar a generar el paquet:
-
-```bash
-cd simulador
-npm install
-npm test          # escenaris d'ordres amb Node
-npm run build     # genera material_joapuiib/templates/javascript/gitsim.js
-```

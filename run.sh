@@ -154,6 +154,18 @@ if [ $HERO_SECTION -eq 1 ]; then
     exit $?
 fi
 
+# Simulador de Git: gitsim.js i gitsim-vim.js no estan en el repositori, es generen ací
+if ! which npm &>/dev/null; then
+    print_error "npm not found."
+    exit 1
+fi
+if [ ! -d simulador/node_modules ]; then
+    print "Installing Git simulator dependencies..."
+    (cd simulador && npm ci) || exit 1
+fi
+print "Building Git simulator..."
+(cd simulador && npm run build) || exit 1
+
 COMMAND="serve --livereload --watch-theme"
 if [ $BUILD -eq 1 ]; then
     COMMAND="build"

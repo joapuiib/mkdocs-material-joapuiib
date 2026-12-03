@@ -16,12 +16,15 @@ Block options:
 
 - ``id``: identifier of the progress saved in the browser. Defaults to the page path (page
   mode) or the page path and the position of the block (inline mode).
+- ``fs``: identifier of the file system, history and working directory. Defaults to ``id``:
+  chained exercises use the same ``fs`` to keep working on the same repository.
+  ``~/.gitconfig`` is shared by every terminal of the site.
 - ``repo``: directory where the steps are checked (``~/name``).
 - ``repos``: other repositories the checks use, as ``name=path;name=path``.
 - ``files``: files copied to the home directory, as ``~/dest=url;~/dest=url``.
 - ``mode``: ``page`` (default) shows a card and a terminal panel fixed at the bottom of the
-  window, and checks every step of the page. ``inline`` shows the terminal inside the block,
-  with its own file system, and only checks the steps inside the block.
+  window, and checks every step of the page. ``inline`` shows the terminal inside the block
+  and only checks the steps inside the block.
 - ``hide_checks``: evaluate the steps without showing the result (exams).
 
 Steps can also be marked with the ``/// check`` and ``/// error`` blocks, nested in the list
@@ -33,16 +36,19 @@ current one, the first error whose condition holds marks it as failed and shows 
 
         /// check | commitOnly('HEAD', 'musica.txt')
         ///
+
         /// error | !tracked('musica.txt')
         Has fet el _commit_ sense afegir `musica.txt`.
         ///
 
-The first block needs a blank line before it: otherwise it is read as part of the step text.
+Each block needs a blank line before it: otherwise the first one is read as part of the step
+text and, inside a ``/// git-terminal`` block, the next ones end up outside the step.
 With the ``inline_blocks`` extension, each block fits in one line::
 
     1. Fes un _commit_ que només incloga `musica.txt`.
 
         ///> check | commitOnly('HEAD', 'musica.txt')
+
         ///# error | !tracked('musica.txt') # Has fet el _commit_ sense afegir `musica.txt`.
 
 The theme loads ``javascript/gitsim-loader.js`` on every page; it downloads the simulator only
@@ -69,7 +75,7 @@ def gitsim_element(parent: etree.Element, options: dict, title: str = "", mode: 
     anchor = etree.SubElement(parent, "div", {"class": "gitsim"})
     if mode == "inline":
         anchor.set("data-mode", "inline")
-    for name in ("id", "repo", "repos", "files"):
+    for name in ("id", "fs", "repo", "repos", "files"):
         if options.get(name):
             anchor.set(f"data-{name}", options[name])
     if title:
@@ -82,7 +88,7 @@ def gitsim_element(parent: etree.Element, options: dict, title: str = "", mode: 
 class GitTerminalBlock(Block):
     NAME = "git-terminal"
     ARGUMENT = None
-    OPTIONS = {**OPTIONS, "mode": ["page", type_string_in(["page", "inline"])]}
+    OPTIONS = {**OPTIONS, "fs": ["", type_string], "mode": ["page", type_string_in(["page", "inline"])]}
 
     def on_create(self, parent: etree.Element) -> etree.Element:
         return gitsim_element(parent, self.options, self.argument or "", self.options["mode"])

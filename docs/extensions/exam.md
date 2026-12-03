@@ -24,8 +24,6 @@ professorat desxifra i corregeix en local.
 4. El professorat descarrega les entregues i les corregeix amb la ferramenta `examtool`, que
     llig la solució del fitxer Markdown de l'examen.
 
-!!! warning "El xifratge protegeix la solució, no impedeix que l'alumnat consulte apunts ni que modifique les respostes abans d'exportar-les."
-
 ## Configuració
 
 Cal afegir l'extensió `quiz` i excloure `quiz` i `exam` de `inline_blocks`:
@@ -149,7 +147,7 @@ Cada tipus de pregunta té el seu bloc. La sintaxi de cadascun, amb exemples, es
 | `quiz-match`    | Elements `esquerra -> dreta`                        | Automàtica, per parelles correctes                |
 | `quiz-order`    | Elements en l'ordre correcte (es mostren barrejats) | Automàtica, per posicions correctes               |
 | `quiz-essay`    | Cap                                                 | Manual                                            |
-| `quiz-git`      | Passos amb `<i data-check>`                         | Automàtica, en el navegador, per passos completats |
+| `quiz-git`      | Passos amb `///> check`                             | Automàtica, en el navegador, per passos completats |
 
 ### Puntuació
 
@@ -177,9 +175,17 @@ La pregunta `quiz-git` mostra una [terminal de Git](git-terminal.md) en línia. 
     hide_checks: true
     points: 2
 
-1. Crea el repositori `examen`. <i data-check="repo()"></i>
-2. Crea la branca `develop`. <i data-check="branch('develop')"></i>
-3. Fusiona `develop` en `main`. <i data-check="includes('main', 'develop')"></i>
+1. Crea el repositori `examen`.
+
+    ///> check | repo()
+
+2. Crea la branca `develop`.
+
+    ///> check | branch('develop')
+
+3. Fusiona `develop` en `main`.
+
+    ///> check | includes('main', 'develop')
 ////
 ````
 
@@ -193,8 +199,6 @@ La pregunta `quiz-git` mostra una [terminal de Git](git-terminal.md) en línia. 
 La pregunta es considera contestada quan s'executa la primera ordre. La resposta inclou els
 passos completats, l'historial d'ordres i el repositori en `.tgz`. En acabar l'examen, el
 navegador esborra el repositori i el progrés de cada pregunta de Git.
-
-!!! warning "Les comprovacions s'executen en el navegador i són en l'HTML de la pàgina, encara que s'amaguen amb `hide_checks`. Revisa l'historial i el repositori de les entregues dubtoses."
 
 ## Correcció
 

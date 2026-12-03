@@ -25,6 +25,17 @@ jobs:
         with:
           python-version: 3.x
           cache: 'pip'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: simulador/package-lock.json
+      - name: Build Git simulator
+        working-directory: simulador
+        run: |
+          npm ci
+          npm test
+          npm run build
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Install this package

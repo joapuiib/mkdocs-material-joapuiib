@@ -170,3 +170,6 @@ cython_debug/
 
 # Simulador de Git
 simulador/node_modules/
+# Generats amb `npm run build` (el CI els genera abans de publicar)
+material_joapuiib/templates/javascript/gitsim.js
+material_joapuiib/templates/javascript/gitsim-vim.js

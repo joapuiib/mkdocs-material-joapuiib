@@ -341,7 +341,11 @@ body.gs-hide-toc .md-sidebar--secondary {
   cursor: text;
 }
 
-.gs-term__out {
+/* `.gs-term` puja l'especificitat: dins de `.md-typeset` (mode inline), `.md-typeset pre`
+   afegiria un marge baix entre l'eixida i el prompt i el faria `relative`, de manera que
+   l'`offsetTop` de la marca de Ctrl+L es mesuraria des del <pre> i no des de la terminal. */
+.gs-term .gs-term__out {
+  position: static;
   margin: 0;
   padding: 0;
   background: none;
@@ -789,13 +793,15 @@ body.gs-hide-toc .md-sidebar--secondary {
 .gs-ref--tag { color: var(--gs-yellow); }
 .gs-ref--moved { animation: gs-graph-ref 1.6s ease-out; }
 
-.gs-graph__empty {
+/* Els paràgrafs i llistes del graf porten `.gs-panel .gs-graph` davant per guanyar al reinici
+   `.md-typeset .gs-panel--inline :is(ul, ol, li, p)`: els marges es mantenen en el mode inline. */
+.gs-panel .gs-graph .gs-graph__empty {
   margin: 1rem;
   color: var(--md-default-fg-color--light);
   font-family: var(--md-text-font-family);
 }
 
-.gs-graph__hint {
+.gs-panel .gs-graph .gs-graph__hint {
   margin: 0;
   padding: 0.25rem 1rem;
   color: var(--md-default-fg-color--light);
@@ -860,9 +866,9 @@ body.gs-hide-toc .md-sidebar--secondary {
   cursor: pointer;
 }
 
-.gs-graph__files-title { margin: 0.4rem 0 0.2rem; font-weight: 700; }
+.gs-panel .gs-graph .gs-graph__files-title { margin: 0.4rem 0 0.2rem; font-weight: 700; }
 
-.gs-graph__files {
+.gs-panel .gs-graph .gs-graph__files {
   list-style: none;
   margin: 0 0 0.5rem;
   padding: 0;
