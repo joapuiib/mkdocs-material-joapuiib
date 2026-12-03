@@ -1,6 +1,6 @@
 [build-system]
 # Minimum requirements for the build system to execute.
-requires = ["setuptools>=61.2"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -14,7 +14,8 @@ authors = [
 maintainers = [
     {name = 'Joan Puigcerver', email = 'joapuiib@gmail.com'}
 ]
-license = {file = 'LICENSE'}
+license = "CC-BY-NC-SA-4.0"
+license-files = ["LICENSE"]
 requires-python = '>=3.11.5'
 
 [project.optional-dependencies]
