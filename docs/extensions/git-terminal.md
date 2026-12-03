@@ -100,6 +100,27 @@ repositori arriba a l'estat que demana l'enunciat.
 ///
 ````
 
+??? example "Exemple: Terminal de pàgina"
+    La targeta obri la terminal en el panell lateral, que comprova els passos següents.
+
+    /// git-terminal | Exercici: Branques
+        id: branques
+        repo: ~/bloc2_exercici
+
+    __Practica aquest exercici en el simulador de Git__
+
+    Escriu les ordres en la terminal del navegador. Cada pas es marca automàticament quan el
+    repositori arriba a l'estat que demana l'enunciat.
+    ///
+
+    1. Crea un repositori de Git anomenat `bloc2_exercici`.
+
+        ///> check | repo()
+
+    2. Crea una branca `develop`.
+
+        ///> check | branch('develop')
+
 ### Mode en línia
 
 El mode `inline` serveix per resoldre un exercici concret dins de la pàgina, per exemple en una
