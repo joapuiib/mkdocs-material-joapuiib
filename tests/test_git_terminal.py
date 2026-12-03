@@ -38,3 +38,47 @@ def test_inline_mode_wraps_the_steps():
     assert 'data-mode="inline"' in html and "data-hide-checks" in html
     start, end = html.index('<div class="gitsim"'), html.rindex("</div>")
     assert start < html.index('data-check="repo()"') < end
+
+
+def test_check_block_marks_the_step():
+    html = render("""
+    1. Crea el fitxer.
+
+        /// check | lines('a.txt') >= 3 && !dirty("b")
+        ///
+    """)
+    assert '<i data-check="lines(\'a.txt\') &gt;= 3 &amp;&amp; !dirty(&quot;b&quot;)"></i>' in html
+    assert html.index("<li>") < html.index("data-check") < html.index("</li>")
+
+
+def test_check_block_ignores_content():
+    html = render("""
+    1. Pas.
+
+        /// check | repo()
+        text
+        ///
+    """)
+    assert '<i data-check="repo()"></i>' in html and "text" not in html
+
+
+def test_error_blocks_in_order_with_markdown():
+    html = render("""
+    1. Fes un _commit_.
+
+        /// check | commits() >= 1
+        ///
+        /// error | !tracked('a.txt')
+        Afig `a.txt` amb `git add`.
+        ///
+        /// error | dirty('b.txt')
+        Primer paràgraf.
+
+        Segon paràgraf.
+        ///
+    """)
+    first = html.index('data-error="!tracked(\'a.txt\')"')
+    second = html.index('data-error="dirty(\'b.txt\')"')
+    assert html.index("data-check") < first < second < html.index("</li>")
+    assert html.count('class="gs-step__error-msg"') == 2 and html.count('hidden="hidden"') == 2
+    assert "<code>a.txt</code>" in html and "<p>Segon paràgraf.</p>" in html

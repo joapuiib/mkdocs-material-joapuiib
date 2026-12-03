@@ -32,6 +32,27 @@ const ICONS = {
   close: '<svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>',
 };
 
+const DEFAULT_ERROR = 'Aquest pas no s\'ha fet correctament.';
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+// Errors d'un pas, en ordre: els blocs /// error del pas i, per compatibilitat, l'atribut
+// data-error del marcador. Cada error té una condició i un missatge en HTML i en text.
+function stepErrors(marker, li) {
+  const errors = [...li.querySelectorAll(':scope > [data-error]')]
+    .filter((e) => e !== marker)
+    .map((e) => ({ expr: e.dataset.error, html: e.innerHTML.trim() }));
+  if (marker.dataset.error) {
+    errors.unshift({ expr: marker.dataset.error, html: escapeHtml(marker.dataset.errorMsg || '') });
+  }
+  return errors.map((e) => {
+    const html = e.html || escapeHtml(DEFAULT_ERROR);
+    return { expr: e.expr, html, text: el('div', {}, html).textContent.replace(/\s+/g, ' ').trim() };
+  });
+}
+
 function el(tag, attrs = {}, html = '') {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -1003,10 +1024,10 @@ export class Simulator {
       .filter((m) => this.inline || !m.closest('.gitsim[data-mode="inline"]'));
     if (this.hideChecks) {
       // Es comproven igual, però sense icones ni marques en l'enunciat.
-      this.steps = markers.map((m, i) => ({
-        li: m.closest('li') || m.parentElement, icon: null, index: i, expr: m.dataset.check,
-        key: m.dataset.key || String(i), error: m.dataset.error, errorMsg: m.dataset.errorMsg || '',
-      }));
+      this.steps = markers.map((m, i) => {
+        const li = m.closest('li') || m.parentElement;
+        return { li, icon: null, index: i, expr: m.dataset.check, key: m.dataset.key || String(i), errors: stepErrors(m, li) };
+      });
       this.groups = [];
       return;
     }
@@ -1022,8 +1043,8 @@ export class Simulator {
       }
       const step = {
         li, icon, index: i, expr: m.dataset.check, key: m.dataset.key || String(i),
-        // Comprovació d'error opcional: si es compleix en el pas actual, el pas es marca com a erroni.
-        error: m.dataset.error, errorMsg: m.dataset.errorMsg || 'Aquest pas no s\'ha fet correctament.',
+        // Errors opcionals: el primer que es compleix en el pas actual el marca com a erroni.
+        errors: stepErrors(m, li),
       };
       icon.addEventListener('click', () => this.rewind(step));
       return step;
@@ -1048,16 +1069,18 @@ export class Simulator {
     }
     if (current) current.li.classList.add('gs-step--current');
     for (const s of this.steps) {
-      const failed = s === current && this.failedKey === s.key;
-      s.li.classList.toggle('gs-step--failed', failed);
+      const error = s === current && this.failure?.key === s.key ? this.failure.error : null;
+      s.li.classList.toggle('gs-step--failed', !!error);
       let note = s.li.querySelector(':scope > .gs-step__error');
-      if (failed && !note) {
-        note = el('p', { class: 'gs-step__error', role: 'alert' });
-        note.textContent = s.errorMsg;
-        const target = s.icon.parentElement === s.li ? s.icon.nextSibling : s.icon.parentElement.nextSibling;
-        s.li.insertBefore(note, target);
-      } else if (!failed && note) note.remove();
-      if (failed) s.icon.title = s.errorMsg;
+      if (error) {
+        if (!note) {
+          note = el('div', { class: 'gs-step__error', role: 'alert' });
+          const target = s.icon.parentElement === s.li ? s.icon.nextSibling : s.icon.parentElement.nextSibling;
+          s.li.insertBefore(note, target);
+        }
+        note.innerHTML = error.html;
+        s.icon.title = error.text;
+      } else if (note) note.remove();
     }
     for (const g of this.groups) {
       const sub = this.steps.filter((s) => g.contains(s.li) && s.li !== g);
@@ -1089,10 +1112,10 @@ export class Simulator {
       return;
     }
     const newlyDone = [];
-    const isFailed = (s) => !!s.error && evaluate(s.error, helpers);
+    const failureOf = (s) => s.errors.find((e) => evaluate(e.expr, helpers)) || null;
     for (const s of this.steps) {
       if (this.progress.has(s.key)) continue;
-      if (isFailed(s) || !evaluate(s.expr, helpers)) break;
+      if (failureOf(s) || !evaluate(s.expr, helpers)) break;
       this.progress.add(s.key);
       newlyDone.push(s);
     }
@@ -1116,14 +1139,15 @@ export class Simulator {
     }
     // Error en el pas actual: es mostra mentre dure i s'avisa en el terminal només quan apareix.
     const current = this.steps.find((s) => !this.progress.has(s.key));
-    const failedKey = current && isFailed(current) ? current.key : null;
-    if (failedKey !== this.failedKey) {
-      this.failedKey = failedKey;
+    const error = current ? failureOf(current) : null;
+    const failure = error ? { key: current.key, error } : null;
+    if (failure?.key !== this.failure?.key || failure?.error !== this.failure?.error) {
+      this.failure = failure;
       this.renderSteps();
-      if (failedKey) {
-        this.addLog(`# ✗ Pas ${current.index + 1}: ${current.errorMsg}`);
+      if (failure) {
+        this.addLog(`# ✗ Pas ${current.index + 1}: ${error.text}`);
         if (!this.hideChecks) {
-          this.term.write(ansi.red(`\n✗ Pas ${current.index + 1}: ${current.errorMsg}\n\n`));
+          this.term.write(ansi.red(`\n✗ Pas ${current.index + 1}: ${error.text}\n\n`));
           this.scrollIntoView(current.li);
         }
       }
@@ -1189,7 +1213,7 @@ export class Simulator {
       save(`progress:${this.id}`, keep);
       save(`checkpoints:${this.id}`, this.checkpoints);
       this.persist();
-      this.failedKey = null;
+      this.failure = null;
       this.renderSteps();
       this.addLog(`# ↺ Torna al pas ${n}`);
       this.notify();
@@ -1217,7 +1241,7 @@ export class Simulator {
     save(`progress:${this.id}`, []);
     save(`checkpoints:${this.id}`, this.checkpoints);
     this.persist();
-    this.failedKey = null;
+    this.failure = null;
     this.log = [];
     save(`log:${this.id}`, this.log);
     this.renderSteps();

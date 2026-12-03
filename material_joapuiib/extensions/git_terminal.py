@@ -24,6 +24,27 @@ Block options:
   with its own file system, and only checks the steps inside the block.
 - ``hide_checks``: evaluate the steps without showing the result (exams).
 
+Steps can also be marked with the ``/// check`` and ``/// error`` blocks, nested in the list
+item. ``check`` takes the expression as its argument and has no content. Each ``error`` takes
+a condition as its argument and a markdown message as its content: while the step is the
+current one, the first error whose condition holds marks it as failed and shows its message::
+
+    1. Fes un _commit_ que només incloga `musica.txt`.
+
+        /// check | commitOnly('HEAD', 'musica.txt')
+        ///
+        /// error | !tracked('musica.txt')
+        Has fet el _commit_ sense afegir `musica.txt`.
+        ///
+
+The first block needs a blank line before it: otherwise it is read as part of the step text.
+With the ``inline_blocks`` extension, each block fits in one line::
+
+    1. Fes un _commit_ que només incloga `musica.txt`.
+
+        ///> check | commitOnly('HEAD', 'musica.txt')
+        ///# error | !tracked('musica.txt') # Has fet el _commit_ sense afegir `musica.txt`.
+
 The theme loads ``javascript/gitsim-loader.js`` on every page; it downloads the simulator only
 when the page contains a ``/// git-terminal`` block.
 """
@@ -67,9 +88,38 @@ class GitTerminalBlock(Block):
         return gitsim_element(parent, self.options, self.argument or "", self.options["mode"])
 
 
+class CheckBlock(Block):
+    """Marks the list item that contains it as a step checked with the argument."""
+
+    NAME = "check"
+    ARGUMENT = True
+
+    def on_markdown(self) -> str:
+        return "raw"
+
+    def on_create(self, parent: etree.Element) -> etree.Element:
+        return etree.SubElement(parent, "i", {"data-check": self.argument})
+
+    def on_end(self, block: etree.Element) -> None:
+        # The expression is the argument: any content is ignored.
+        block.text = None
+
+
+class ErrorBlock(Block):
+    """Message shown when the step is the current one and the argument holds."""
+
+    NAME = "error"
+    ARGUMENT = True
+
+    def on_create(self, parent: etree.Element) -> etree.Element:
+        return etree.SubElement(parent, "div", {"class": "gs-step__error-msg", "data-error": self.argument, "hidden": "hidden"})
+
+
 class GitTerminalExtension(BlocksExtension):
     def extendMarkdownBlocks(self, md, block_mgr):  # noqa: N802 (markdown API)
         block_mgr.register(GitTerminalBlock, self.getConfigs())
+        block_mgr.register(CheckBlock, {})
+        block_mgr.register(ErrorBlock, {})
 
 
 def makeExtension(*args, **kwargs):  # noqa: N802 (markdown API)

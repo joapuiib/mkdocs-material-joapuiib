@@ -143,6 +143,18 @@
   font-weight: 700;
 }
 
+.md-typeset .gs-step__error > :first-child {
+  margin-top: 0;
+}
+
+.md-typeset .gs-step__error > :last-child {
+  margin-bottom: 0;
+}
+
+.md-typeset .gs-step__error-msg[hidden] {
+  display: none;
+}
+
 .md-typeset li.gs-step--flash {
   animation: gs-flash 1.5s ease;
 }

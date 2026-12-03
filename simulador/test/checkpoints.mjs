@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs';
 
 const [,, scriptPath, mdPath, repo] = process.argv;
 const md = readFileSync(mdPath, 'utf8');
-const checks = [...md.matchAll(/data-check="([^"]*)"/g)].map((m) => m[1]);
+// Passos en ordre: marcadors <i data-check="..."> i blocs /// check | ... (o ///> check | ...).
+const STEP_RE = /data-check="([^"]*)"|^[ \t]*\/{3,}[^\s\w/]?[ \t]*check[ \t]*\|[ \t]*(.*?)[ \t]*$/gm;
+const checks = [...md.matchAll(STEP_RE)].map((m) => (m[1] !== undefined ? m[1] : m[2]));
 const raw = readFileSync(scriptPath, 'utf8').split('\n');
 const lines = raw.filter((l) => l.trim() && !l.startsWith('#') && !l.startsWith('@'));
 // @file <destí> <fitxer local>: fitxers que es copien abans de començar

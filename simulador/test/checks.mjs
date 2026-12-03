@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs';
 const [,, scriptPath, mdPath, repoArg] = process.argv;
 const md = readFileSync(mdPath, 'utf8');
 const HOME = '/home/alumne';
-const checks = [...md.matchAll(/data-check="([^"]*)"/g)].map((m) => m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+// Passos en ordre: marcadors <i data-check="..."> i blocs /// check | ... (o ///> check | ...).
+const STEP_RE = /data-check="([^"]*)"|^[ \t]*\/{3,}[^\s\w/]?[ \t]*check[ \t]*\|[ \t]*(.*?)[ \t]*$/gm;
+const checks = [...md.matchAll(STEP_RE)].map((m) => (m[1] !== undefined ? m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&') : m[2]));
 const repo = ((md.match(/data-repo="([^"]*)"/) || md.match(/^\s+repo:\s*(\S+)/m)) || [])[1] || `~/${repoArg}`;
 const extra = parseRepos(((md.match(/data-repos="([^"]*)"/) || md.match(/^\s+repos:\s*(\S+)/m)) || [])[1], HOME);
 const dir = repo.replace(/^~/, HOME);
