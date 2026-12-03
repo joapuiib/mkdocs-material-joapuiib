@@ -10,6 +10,7 @@ import { GraphView } from './graph-view.js';
 import { Pager } from './pager.js';
 import { GITHUB_ROOT } from './git/remote.js';
 import { tgz } from './util/tar.js';
+import { confetti } from './confetti.js';
 import { Checkpoints } from './checkpoints.js';
 
 const STORE = 'gitsim:v1';
@@ -49,8 +50,36 @@ function stepErrors(marker, li) {
   }
   return errors.map((e) => {
     const html = e.html || escapeHtml(DEFAULT_ERROR);
-    return { expr: e.expr, html, text: el('div', {}, html).textContent.replace(/\s+/g, ' ').trim() };
+    const text = plainText(el('div', {}, html));
+    return { expr: e.expr, html, text, line: text.replace(/\s+/g, ' ').trim() };
   });
+}
+
+// Text del missatge per a la terminal: un paràgraf per línia i els elements de llista numerats.
+function plainText(root) {
+  const lines = [];
+  const walk = (node, prefix) => {
+    for (const child of node.children) {
+      if (child.tagName === 'OL' || child.tagName === 'UL') {
+        [...child.children].forEach((li, i) => {
+          lines.push(`${prefix}  ${child.tagName === 'OL' ? `${i + 1}.` : '-'} ${inline(li)}`);
+          walk(li, `${prefix}  `);
+        });
+      } else if (child.tagName !== 'LI') {
+        if (child.querySelector('p, ol, ul')) walk(child, prefix);
+        else lines.push(prefix + inline(child));
+      }
+    }
+  };
+  // Text propi d'un element, sense les llistes niades.
+  const inline = (node) => {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('ol, ul').forEach((l) => l.remove());
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  };
+  if (root.querySelector('p, ol, ul')) walk(root, '');
+  else lines.push(inline(root));
+  return lines.filter((l) => l.trim()).join('\n');
 }
 
 function el(tag, attrs = {}, html = '') {
@@ -1079,7 +1108,7 @@ export class Simulator {
           s.li.insertBefore(note, target);
         }
         note.innerHTML = error.html;
-        s.icon.title = error.text;
+        s.icon.title = error.line;
       } else if (note) note.remove();
     }
     for (const g of this.groups) {
@@ -1134,7 +1163,11 @@ export class Simulator {
           setTimeout(() => s.li.classList.remove('gs-step--flash'), 1500);
         }
         if (current) this.scrollIntoView(current.li);
-        else this.term.write(ansi.boldGreen('\nHas completat tots els passos de l\'exercici!\n\n'));
+        else {
+          this.term.write(ansi.boldGreen('\nHas completat tots els passos de l\'exercici!\n\n'));
+          // Sense confeti en els exàmens, encara que mostren els passos.
+          if (!this.anchor.closest('[data-exam-id]')) confetti();
+        }
       }
     }
     // Error en el pas actual: es mostra mentre dure i s'avisa en el terminal només quan apareix.
@@ -1145,7 +1178,7 @@ export class Simulator {
       this.failure = failure;
       this.renderSteps();
       if (failure) {
-        this.addLog(`# ✗ Pas ${current.index + 1}: ${error.text}`);
+        this.addLog(`# ✗ Pas ${current.index + 1}: ${error.line}`);
         if (!this.hideChecks) {
           this.term.write(ansi.red(`\n✗ Pas ${current.index + 1}: ${error.text}\n\n`));
           this.scrollIntoView(current.li);
