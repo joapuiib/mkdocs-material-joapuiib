@@ -11,6 +11,7 @@ import { Pager } from './pager.js';
 import { GITHUB_ROOT } from './git/remote.js';
 import { tgz } from './util/tar.js';
 import { confetti } from './confetti.js';
+import { installTooltips } from './tooltip.js';
 import { Checkpoints } from './checkpoints.js';
 
 const STORE = 'gitsim:v1';
@@ -22,7 +23,6 @@ const CONFIG_KEYS = [
 ];
 const ICONS = {
   graph: '<svg viewBox="0 0 24 24"><path d="M7 3a3 3 0 0 0-1 5.83v6.34A3 3 0 1 0 8 18.17V17a3 3 0 0 1 3-3h2a5 5 0 0 0 5-5v-.17A3 3 0 1 0 16 8.83V9a3 3 0 0 1-3 3h-2c-1.1 0-2.14.3-3 .82V8.83A3 3 0 0 0 7 3m0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2m10 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2M7 19a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>',
-  split: '<svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5m2 0v14h6V5H5m8 0v14h6V5h-6Z"/></svg>',
   terminal: '<svg viewBox="0 0 24 24"><path d="M20 19V7H4v12h16m0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16m-7 14v-2h5v2h-5m-3.42-4L5.57 9H8.4l3.3 3.3c.39.39.39 1.03 0 1.42L8.42 17H5.59l3.99-4Z"/></svg>',
   minimize: '<svg viewBox="0 0 24 24"><path d="M7.41 8.58 12 13.17l4.59-4.59L18 10l-6 6-6-6 1.41-1.42Z"/></svg>',
   reset: '<svg viewBox="0 0 24 24"><path d="M12 4C14.1 4 16.1 4.8 17.6 6.3C20.7 9.4 20.7 14.5 17.6 17.6C15.8 19.5 13.3 20.2 10.9 19.9L11.4 17.9C13.1 18.1 14.9 17.5 16.2 16.2C18.5 13.9 18.5 10.1 16.2 7.7C15.1 6.6 13.5 6 12 6V10.6L7 5.6L12 .6V4M6.3 17.6C3.7 15 3.3 11 5.1 7.9L6.6 9.4C5.5 11.6 5.9 14.4 7.8 16.2C8.3 16.7 8.9 17.1 9.6 17.4L9 19.4C8 19 7.1 18.4 6.3 17.6Z"/></svg>',
@@ -202,6 +202,24 @@ class Editor {
 
 // ------------------------------------------------------------------ terminal
 
+// Maj+Inser enganxa el text seleccionat (com la selecció primària de X11) en l'última terminal
+// utilitzada. Un sol listener per a totes les terminals de la pàgina.
+let lastTerminal = null;
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Insert' || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+  const term = lastTerminal;
+  if (!term || !term.root.getClientRects().length || term.busy) return;
+  const active = document.activeElement;
+  const editable = active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName));
+  // En un altre camp de text, o amb text seleccionat dins de la línia d'ordres, fa el de sempre.
+  if (editable && active !== term.input) return;
+  if (active === term.input && term.input.selectionStart !== term.input.selectionEnd) return;
+  const text = window.getSelection()?.toString().replace(/\r?\n/g, ' ').trim();
+  if (!text) return;
+  e.preventDefault();
+  term.insert(text);
+}, true);
+
 class Terminal {
   constructor(container, { onCommand, onComplete, getPrompt }) {
     this.onCommand = onCommand;
@@ -235,6 +253,7 @@ class Terminal {
       this.autosize();
       Promise.resolve(done).finally(() => this.autosize());
     });
+    this.input.addEventListener('focus', () => { lastTerminal = this; });
     this.input.addEventListener('paste', (e) => {
       this.scroll();
       // Durant la cerca, el text enganxat s'afig a la cerca.
@@ -313,6 +332,19 @@ class Terminal {
       this.filler.style.height = '';
       this.mark = null;
     }
+  }
+
+  // Afig text en la posició del cursor de la línia d'ordres (o a la cerca, si n'hi ha una).
+  insert(text) {
+    this.scroll();
+    if (this.search) {
+      this.searchFor(this.search.query + text);
+      return;
+    }
+    const { selectionStart: start, selectionEnd: end } = this.input;
+    this.input.setRangeText(text, start, end, 'end');
+    this.focus();
+    this.autosize();
   }
 
   hasSelection() {
@@ -614,8 +646,6 @@ export class Simulator {
       error: (t) => this.term.write(t),
       clear: () => this.term.clear(),
       editor: (path, content, opts) => {
-        // L'editor s'obri sobre la terminal: si es veia el graf, es torna a la terminal.
-        if (this.tab === 'graph') this.setTab('terminal');
         return this.editor.open(path, content, opts);
       },
       download: saveFile,
@@ -670,12 +700,14 @@ export class Simulator {
     card.innerHTML = `
       <div class="gs-card__icon">${ICONS.terminal}</div>
       <div class="gs-card__body">
-        <p class="gs-card__title">Practica aquest exercici en el simulador de Git</p>
-        <p class="gs-card__text">Escriu les ordres en la terminal del navegador. Cada pas es marca
-        automàticament quan el repositori arriba a l'estat que demana l'enunciat.</p>
+        <div class="gs-card__content"></div>
         <div class="gs-progress"><div class="gs-progress__bar"></div></div>
         <p class="gs-card__status"></p>
       </div>`;
+    // El text de la targeta és el contingut del bloc.
+    const content = card.querySelector('.gs-card__content');
+    content.append(...[...this.anchor.childNodes].filter((n) => n !== this.mount));
+    if (!content.textContent.trim()) content.remove();
     const btn = el('button', { class: 'md-button md-button--primary gs-card__button', type: 'button' }, 'Obri la terminal');
     btn.addEventListener('click', () => this.open());
     card.querySelector('.gs-card__body').append(btn);
@@ -704,34 +736,17 @@ export class Simulator {
         button(ICONS.reset, "Reinicia l'exercici", () => this.reset()),
       );
     }
-    // Posició del panell: avall (per defecte) o a la dreta. En línia no es mou ni s'amaga.
+    // Posició del panell: a la dreta (per defecte) o avall. En línia no es mou ni s'amaga.
     if (!this.inline) {
       this.dockButton = button('', '', () => this.setDock(this.dock === 'right' ? 'bottom' : 'right'));
       this.dockButton.classList.add('gs-panel__dock');
       actions.append(this.dockButton, button(ICONS.minimize, 'Amaga la terminal', () => this.close()));
     }
-    // Pestanyes: terminal i graf de commits
-    const tabs = el('div', { class: 'gs-tabs', role: 'tablist', 'aria-label': 'Vista' });
-    const tab = (name, icon, label) => {
-      const b = el('button', { class: 'gs-tab', type: 'button', role: 'tab', 'data-tab': name, 'aria-selected': 'false' }, `${icon}<span>${label}</span>`);
-      b.addEventListener('click', () => this.setTab(name));
-      return b;
-    };
-    this.tabButtons = [
-      tab('terminal', ICONS.terminal, 'Terminal'),
-      tab('graph', ICONS.graph, 'Graf'),
-      tab('split', ICONS.split, 'Tots dos'),
-    ];
-    this.tabButtons[2].title = 'Terminal i graf alhora';
-    tabs.append(...this.tabButtons);
-    tabs.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      const names = this.tabButtons.map((b) => b.dataset.tab);
-      const i = names.indexOf(this.tab) + (e.key === 'ArrowRight' ? 1 : -1);
-      this.setTab(names[(i + names.length) % names.length], false);
-      this.tabButtons.find((b) => b.dataset.tab === this.tab).focus();
-    });
+    // La terminal sempre es veu; el graf de commits s'activa al costat.
+    const tabs = el('div', { class: 'gs-tabs' });
+    this.graphButton = el('button', { class: 'gs-tab', type: 'button', 'aria-pressed': 'false' }, `${ICONS.graph}<span>Graf</span>`);
+    this.graphButton.addEventListener('click', () => this.setGraph(!this.graphOn));
+    tabs.append(this.graphButton);
     if (this.hideChecks) this.panelProgress.hidden = true;
     head.append(title, tabs, this.panelProgress, actions);
     const body = el('div', { class: 'gs-panel__body' });
@@ -759,8 +774,7 @@ export class Simulator {
     this.graph.root.addEventListener('keydown', (e) => {
       if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || e.key === ' ') return;
       e.preventDefault();
-      if (this.tab === 'graph') this.setTab('terminal');
-      else this.term.focus();
+      this.term.focus();
       this.term.input.value += e.key;
       this.term.autosize();
     });
@@ -795,7 +809,7 @@ export class Simulator {
     }
 
     // Mida ajustable: alçària quan està avall i amplària quan està a la dreta.
-    this.dock = load('dock', 'bottom');
+    this.dock = load('dock', 'right');
     this.height = load('height', Math.round(window.innerHeight * 0.42));
     this.width = load('width', Math.round(window.innerWidth * 0.4));
     resizer.addEventListener('pointerdown', (e) => {
@@ -818,7 +832,7 @@ export class Simulator {
     this.cleanup = new AbortController();
     window.addEventListener('resize', () => this.layout(), { signal: this.cleanup.signal });
     this.layout();
-    this.setTab(load('view', 'terminal'), false);
+    this.setGraph(load('graph', load('view', 'terminal') !== 'terminal'), false);
   }
 
   // Vista dividida: costat a costat amb el panell avall, una damunt de l'altra a la dreta
@@ -828,7 +842,7 @@ export class Simulator {
   }
 
   applySplit() {
-    const split = this.tab === 'split';
+    const split = this.graphOn;
     const row = split && this.splitRow();
     this.body.classList.toggle('gs-panel__body--split', split);
     this.body.classList.toggle('gs-panel__body--row', row);
@@ -837,21 +851,15 @@ export class Simulator {
     this.body.style.setProperty('--gs-split', `${Math.round(this.splitRatio * 1000) / 10}%`);
   }
 
-  setTab(name, focus = true) {
-    this.tab = name;
-    for (const b of this.tabButtons) {
-      const on = b.dataset.tab === name;
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.tabIndex = on ? 0 : -1;
-    }
-    save('view', name);
-    this.term.root.hidden = name === 'graph';
-    this.graph.root.hidden = name === 'terminal';
+  setGraph(on, focus = true) {
+    this.graphOn = on;
+    this.graphButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.graphButton.title = on ? 'Amaga el graf de commits' : 'Mostra el graf de commits al costat de la terminal';
+    save('graph', on);
+    this.graph.root.hidden = !on;
     this.applySplit();
-    if (name !== 'terminal') this.graph.refresh();
-    if (name === 'graph') {
-      if (focus) this.graph.scroll.querySelector('.gs-graph__commit')?.focus({ preventScroll: true });
-    } else if (focus) {
+    if (on) this.graph.refresh();
+    if (focus) {
       this.term.scroll();
       this.term.focus();
     }
@@ -872,10 +880,8 @@ export class Simulator {
     this.dock = dock;
     save('dock', dock);
     this.layout();
-    if (this.tab !== 'graph') {
-      this.term.scroll();
-      this.term.focus();
-    }
+    this.term.scroll();
+    this.term.focus();
   }
 
   // Col·loca el panell i deixa espai a la pàgina perquè no tape el contingut.
@@ -921,14 +927,13 @@ export class Simulator {
       this.term.write(
         ansi.bold('Simulador de Git') + ' — tot s\'executa en el teu navegador.\n' +
         `Escriu ${ansi.bold('help')} per vore les ordres disponibles i ${ansi.bold('git help')} per a les de Git.\n` +
-        `La pestanya ${ansi.bold('Graf')} mostra els commits i les branques del repositori.\n` +
+        `El botó ${ansi.bold('Graf')} mostra els commits i les branques del repositori.\n` +
         (this.repoPath ? `Aquest exercici es comprova en ${this.dirLabels().map((l) => ansi.bold(l)).join(', ').replace(/, ([^,]*)$/, ' i $1')}.\n` : '') + '\n',
       );
       this.term.refreshPrompt();
     }
-    if (this.tab !== 'terminal') this.graph.refresh();
-    if (this.tab === 'graph') this.applySplit();
-    else if (focus) {
+    if (this.graphOn) this.graph.refresh();
+    if (focus) {
       this.term.focus();
       this.term.scroll();
     }
@@ -1344,6 +1349,7 @@ export function clear(anchor) {
 // Es crida en cada càrrega de pàgina, també amb la navegació instantània de Material,
 // que canvia el contingut sense recarregar: els simuladors de la pàgina anterior es desmunten.
 export function init() {
+  installTooltips();
   for (const sim of active) {
     if (!sim.anchor.isConnected) {
       sim.destroy();

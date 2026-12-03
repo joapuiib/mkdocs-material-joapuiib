@@ -65,7 +65,7 @@ opcions indiquen on es comproven els passos:
 
         | Valor    | Significat                                                                                   |
         |----------|----------------------------------------------------------------------------------------------|
-        | `page`   | Per defecte. Una targeta obri un __panell fix__ a la part inferior que comprova tots els passos de la pàgina. |
+        | `page`   | Per defecte. Una targeta obri un __panell fix__ a la dreta que comprova tots els passos de la pàgina. |
         | `inline` | La terminal va __dins del bloc__, amb un sistema de fitxers propi, i només comprova els passos del bloc. |
 
 - __`hide_checks`__: (opcional) `true` comprova els passos però no en mostra el resultat: no
@@ -76,8 +76,24 @@ opcions indiquen on es comproven els passos:
 ### Mode de pàgina
 
 En el mode `page`, el bloc mostra una targeta amb el progrés i el botó __Obri la terminal__. La
-terminal s'obri en un panell fix a la part inferior de la finestra, que es pot moure a la dreta,
-amagar o redimensionar. Els passos poden estar en qualsevol lloc de la pàgina, fora del bloc.
+terminal s'obri en un panell lateral fix a la dreta de la finestra, que es pot moure a la part
+inferior, amagar o redimensionar. En pantalles estretes, el panell sempre es mostra a la part
+inferior. Els passos poden estar en qualsevol lloc de la pàgina, fora del bloc.
+
+El contingut del bloc és el text de la targeta, en un color més suau; la negreta es manté en
+el color del text i fa de títol. Sense contingut, la targeta només mostra el progrés i el botó.
+
+````markdown
+/// git-terminal | Exercici: Branques
+    id: branques
+    repo: ~/bloc2_exercici
+
+__Practica aquest exercici en el simulador de Git__
+
+Escriu les ordres en la terminal del navegador. Cada pas es marca automàticament quan el
+repositori arriba a l'estat que demana l'enunciat.
+///
+````
 
 Totes les pàgines del lloc comparteixen el mateix sistema de fitxers. Per això, cada exercici
 treballa en un directori diferent (`repo`).
@@ -177,10 +193,10 @@ La terminal inclou una _shell_ mínima i una implementació de Git sobre
 
 - __Ordres de Git__: `init`, `config`, `status`, `add`, `rm`, `mv`, `commit`, `restore`,
     `reset`, `diff`, `log` (amb `--graph`), `show`, `branch`, `switch`, `checkout`, `merge`
-    (amb conflictes), `rebase`, `tag`, `cherry-pick`, `remote`, `fetch`, `push`, `pull` i `clone`,
+    (amb conflictes), `rebase`, `tag`, `cherry-pick`, `revert`, `remote`, `fetch`, `push`, `pull` i `clone`,
     amb remots simulats de GitHub.
-- __Graf__: una pestanya mostra els _commits_ i les branques del repositori, sola o al costat
-    de la terminal.
+- __Graf__: el botó __Graf__ mostra els _commits_ i les branques del repositori al costat
+    de la terminal, que sempre es veu.
 - __Autocompletat__: la tecla ++tab++ completa ordres, branques, fitxers, les opcions llargues de
     les ordres de Git (`--squash`) i les claus de `git config` (`user.name`).
 - __Editors__: `nano` i `code` obrin un editor senzill, i `vi` o `vim`, un editor Vim.

@@ -44,8 +44,11 @@
 }
 
 .md-typeset .gs-card__body { flex: 1; min-width: 0; }
-.md-typeset .gs-card__title { margin: 0 0 0.3em; font-weight: 700; }
-.md-typeset .gs-card__text { margin: 0 0 0.8em; color: var(--md-default-fg-color--light); }
+/* Contingut del bloc: text de la targeta. La negreta fa de títol. */
+.md-typeset .gs-card__content { margin: 0 0 0.8em; color: var(--md-default-fg-color--light); }
+.md-typeset .gs-card__content > * { margin: 0.3em 0 0; }
+.md-typeset .gs-card__content > :first-child { margin-top: 0; }
+.md-typeset .gs-card__content strong { color: var(--md-default-fg-color); }
 .md-typeset .gs-card__status { margin: 0.4em 0 0.8em; font-size: 0.75rem; color: var(--md-default-fg-color--light); }
 .md-typeset .gs-card__button { margin: 0; }
 
@@ -605,7 +608,7 @@ body.gs-hide-toc .md-sidebar--secondary {
 
 .gs-tab:hover { opacity: 1; }
 
-.gs-tab[aria-selected="true"] {
+.gs-tab[aria-pressed="true"] {
   background: var(--md-primary-bg-color);
   color: var(--md-primary-fg-color);
   opacity: 1;
@@ -902,3 +905,8 @@ body.gs-hide-toc .md-sidebar--secondary {
 .gs-editor__vim[hidden],
 .gs-editor__area[hidden],
 .gs-editor__foot[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- tooltips */
+
+/* Els tooltips són els de Material (.md-tooltip2); per damunt del panell de la terminal. */
+#gs-tooltip.md-tooltip2--active { z-index: 1001; }
