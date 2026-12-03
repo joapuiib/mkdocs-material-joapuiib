@@ -1,6 +1,6 @@
 // Punt d'entrada de l'ordre `git` del simulador.
 
-import { cherryPick } from './commands/cherrypick.js';
+import { cherryPick, revert } from './commands/cherrypick.js';
 import { Repo, GitError } from './repo.js';
 import { ConfigFile, formatKey } from './config.js';
 import { OptionList } from './args.js';
@@ -30,6 +30,7 @@ const COMMANDS = {
   rebase: { fn: branch.rebase },
   tag: { fn: branch.tag },
   'cherry-pick': { fn: cherryPick },
+  revert: { fn: revert },
   remote: { fn: remote.remote },
   fetch: { fn: remote.fetch },
   push: { fn: remote.push },
@@ -64,6 +65,7 @@ const SUMMARY = [
     ['checkout', 'Canvia de branca o restaura fitxers'],
     ['tag', 'Crea, llista o elimina etiquetes'],
     ['cherry-pick', "Aplica els canvis d'uns commits existents"],
+    ['revert', 'Desfà els canvis d\'uns commits existents amb commits nous'],
   ]],
   ['Col·laborar', [
     ['clone', 'Clona un repositori en un directori nou'],

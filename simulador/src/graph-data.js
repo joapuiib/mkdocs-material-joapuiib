@@ -71,6 +71,7 @@ function repoState(repo) {
   if (repo.hasGitFile('rebase-merge')) return 'REBASING';
   if (repo.hasGitFile('MERGE_HEAD')) return 'MERGING';
   if (repo.hasGitFile('CHERRY_PICK_HEAD')) return 'CHERRY-PICKING';
+  if (repo.hasGitFile('REVERT_HEAD')) return 'REVERTING';
   return null;
 }
 

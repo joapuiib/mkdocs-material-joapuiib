@@ -122,6 +122,7 @@ async function stateInfo(repo) {
     merging: repo.hasGitFile('MERGE_HEAD'),
     rebasing: repo.hasGitFile('rebase-merge'),
     picking: repo.hasGitFile('CHERRY_PICK_HEAD'),
+    reverting: repo.hasGitFile('REVERT_HEAD'),
     squashing: repo.hasGitFile('SQUASH_MSG'),
   };
   if (info.rebasing) {
@@ -212,6 +213,14 @@ export async function status(ctx, args) {
       out.push('  (fix conflicts and run "git cherry-pick --continue")', '  (use "git cherry-pick --skip" to skip this patch)', '  (use "git cherry-pick --abort" to cancel the cherry-pick operation)');
     } else {
       out.push('  (all conflicts fixed: run "git cherry-pick --continue")', '  (use "git cherry-pick --skip" to skip this patch)', '  (use "git cherry-pick --abort" to cancel the cherry-pick operation)');
+    }
+  }
+  if (info.reverting) {
+    out.push(`You are currently reverting commit ${repo.readGitFile('REVERT_HEAD').trim().slice(0, 7)}.`);
+    if (st.unmerged.length) {
+      out.push('  (fix conflicts and run "git revert --continue")', '  (use "git revert --skip" to skip this patch)', '  (use "git revert --abort" to cancel the revert operation)');
+    } else {
+      out.push('  (all conflicts fixed: run "git revert --continue")', '  (use "git revert --skip" to skip this patch)', '  (use "git revert --abort" to cancel the revert operation)');
     }
   }
   if (info.merging) {
@@ -535,6 +544,7 @@ fatal: Exiting because of an unresolved conflict.`);
   }
 
   if (opts.amend && info.picking) throw new GitError('fatal: You are in the middle of a cherry-pick -- cannot amend.');
+  if (opts.amend && info.reverting) throw new GitError('fatal: You are in the middle of a revert -- cannot amend.');
   if (!st.staged.length && !info.merging && !opts['allow-empty'] && !opts.amend) {
     // Mateixos missatges que git status
     if (info.rebasing) {
@@ -554,7 +564,7 @@ fatal: Exiting because of an unresolved conflict.`);
   else if (opts.amend && opts['no-edit']) message = (await repo.readCommit(headOid)).message;
   else {
     let base = '';
-    if (info.merging || info.picking) base = (repo.readGitFile('MERGE_MSG') || '').trim();
+    if (info.merging || info.picking || info.reverting) base = (repo.readGitFile('MERGE_MSG') || '').trim();
     else if (info.squashing) base = repo.readGitFile('SQUASH_MSG').trim();
     else if (opts.amend) base = (await repo.readCommit(headOid)).message.trim();
     else if (info.rebasing && repo.hasGitFile('rebase-merge/message')) base = repo.readGitFile('rebase-merge/message').trim();
@@ -579,8 +589,9 @@ fatal: Exiting because of an unresolved conflict.`);
   if (info.picking) author = { ...(await repo.readCommit(repo.readGitFile('CHERRY_PICK_HEAD').trim())).author };
   const oid = await createCommit(repo, { message, parents, author });
   await repo.updateHead(oid);
-  if (info.picking) {
+  if (info.picking || info.reverting) {
     repo.removeGitFile('CHERRY_PICK_HEAD');
+    repo.removeGitFile('REVERT_HEAD');
     repo.removeGitFile('MERGE_MSG');
   }
   repo.removeGitFile('SQUASH_MSG');
@@ -690,7 +701,7 @@ export async function reset(ctx, args) {
   if (targetOid) await repo.updateHead(targetOid);
   repo.setConflicts([]);
   // Com Git, reset descarta l'estat d'una fusió, un squash o un cherry-pick a mitges.
-  for (const f of ['MERGE_HEAD', 'MERGE_MSG', 'MERGE_MODE', 'SQUASH_MSG', 'CHERRY_PICK_HEAD']) repo.removeGitFile(f);
+  for (const f of ['MERGE_HEAD', 'MERGE_MSG', 'MERGE_MODE', 'SQUASH_MSG', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']) repo.removeGitFile(f);
 
   if (opts.hard && targetOid && !opts.q) {
     const c = await repo.readCommit(targetOid);
