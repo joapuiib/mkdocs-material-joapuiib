@@ -26,6 +26,7 @@ const CONFIG_KEYS = [
 const ICONS = {
   graph: '<svg viewBox="0 0 24 24"><path d="M7 3a3 3 0 0 0-1 5.83v6.34A3 3 0 1 0 8 18.17V17a3 3 0 0 1 3-3h2a5 5 0 0 0 5-5v-.17A3 3 0 1 0 16 8.83V9a3 3 0 0 1-3 3h-2c-1.1 0-2.14.3-3 .82V8.83A3 3 0 0 0 7 3m0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2m10 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2M7 19a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>',
   terminal: '<svg viewBox="0 0 24 24"><path d="M20 19V7H4v12h16m0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16m-7 14v-2h5v2h-5m-3.42-4L5.57 9H8.4l3.3 3.3c.39.39.39 1.03 0 1.42L8.42 17H5.59l3.99-4Z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/></svg>',
   minimize: '<svg viewBox="0 0 24 24"><path d="M7.41 8.58 12 13.17l4.59-4.59L18 10l-6 6-6-6 1.41-1.42Z"/></svg>',
   reset: '<svg viewBox="0 0 24 24"><path d="M12 4C14.1 4 16.1 4.8 17.6 6.3C20.7 9.4 20.7 14.5 17.6 17.6C15.8 19.5 13.3 20.2 10.9 19.9L11.4 17.9C13.1 18.1 14.9 17.5 16.2 16.2C18.5 13.9 18.5 10.1 16.2 7.7C15.1 6.6 13.5 6 12 6V10.6L7 5.6L12 .6V4M6.3 17.6C3.7 15 3.3 11 5.1 7.9L6.6 9.4C5.5 11.6 5.9 14.4 7.8 16.2C8.3 16.7 8.9 17.1 9.6 17.4L9 19.4C8 19 7.1 18.4 6.3 17.6Z"/></svg>',
   download: '<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5m14-9h-4V3H9v6H5l7 7 7-7Z"/></svg>',
@@ -720,21 +721,12 @@ export class Simulator {
     } catch {
       this.fs = new MemFS();
     }
-    const io = {
-      write: (t) => this.term.write(t),
-      error: (t) => this.term.write(t),
-      clear: () => this.term.clear(),
-      editor: (path, content, opts) => {
-        return this.editor.open(path, content, opts);
-      },
-      download: saveFile,
-      pager: (text, opts) => this.term.page(text, opts),
-      // El bloc en línia no té panell per tancar.
-      exit: () => { if (!this.inline) this.close(); },
-    };
-    this.shell = new Shell({ fs: this.fs, io, history: this.loadState('history', []) });
-    const cwd = this.loadState('cwd', HOME);
-    if (this.fs.isDir(cwd)) this.shell.cwd = cwd;
+    // Abans el creava l'intèrpret; ara n'hi ha un per pestanya i es creen més tard.
+    if (!this.fs.exists(HOME)) this.fs.mkdirSync(HOME, true);
+    // L'historial és el mateix en totes les pestanyes; el directori actual és de cada pestanya.
+    this.history = this.loadState('history', []);
+    this.savedCwds = load(this.key('tabs'), null) || [this.loadState('cwd', HOME)];
+    this.savedTab = load(this.key('tab'), 0);
     // L'estat antic d'un bloc en línia només era seu: un cop llegit, ja no cal.
     if (this.legacy) for (const name of ['fs', 'history', 'cwd']) remove(this.legacyKey(name));
     this.seedConfig();
@@ -796,8 +788,115 @@ export class Simulator {
   persist() {
     this.syncConfigOut();
     save(this.key('fs'), this.fs.toJSON());
-    save(this.key('history'), this.shell.history.slice(-500));
-    save(this.key('cwd'), this.shell.cwd);
+    save(this.key('history'), this.history.slice(-500));
+    this.saveTabs();
+  }
+
+  saveTabs() {
+    if (!this.tabs?.length) return;
+    save(this.key('tabs'), this.tabs.map((t) => t.shell.cwd));
+    save(this.key('tab'), this.tabs.indexOf(this.active));
+  }
+
+  // ---- Pestanyes ----
+
+  // La terminal i l'intèrpret de la pestanya activa.
+  get term() { return this.active.term; }
+  get shell() { return this.active.shell; }
+
+  addTab(cwd) {
+    const tab = {};
+    const io = {
+      write: (t) => tab.term.write(t),
+      error: (t) => tab.term.write(t),
+      clear: () => tab.term.clear(),
+      editor: (path, content, opts) => this.editor.open(path, content, opts),
+      download: saveFile,
+      pager: (text, opts) => tab.term.page(text, opts),
+      exit: () => this.closeTab(tab),
+    };
+    tab.shell = new Shell({ fs: this.fs, io, history: this.history });
+    if (cwd && this.fs.isDir(cwd)) tab.shell.cwd = cwd;
+    tab.term = new Terminal(this.stack, {
+      onCommand: (cmd) => this.run(cmd, tab),
+      onComplete: (before) => this.complete(before),
+      getPrompt: () => tab.shell.prompt(),
+    });
+    tab.term.history = this.termHistory;
+    tab.term.historyIndex = this.termHistory.length;
+    // El paginador es col·loca damunt de la terminal: ha d'estar en el mateix contenidor.
+    tab.term.pager = new Pager(this.stack, tab.term.root);
+    tab.term.root.hidden = true;
+    tab.button = el('button', { class: 'gs-termtab', type: 'button', role: 'tab' });
+    tab.label = el('span', { class: 'gs-termtab__label' });
+    const close = el('span', { class: 'gs-termtab__close', title: 'Tanca la pestanya (Alt+W)', 'aria-hidden': 'true' }, ICONS.close);
+    tab.button.append(tab.label, close);
+    tab.button.addEventListener('click', (e) => {
+      if (e.target.closest('.gs-termtab__close')) this.closeTab(tab);
+      else this.activate(tab);
+    });
+    this.tabList.insertBefore(tab.button, this.newTabButton);
+    this.tabs.push(tab);
+    tab.term.refreshPrompt();
+    return tab;
+  }
+
+  newTab() {
+    if (this.modalOpen()) return;
+    this.activate(this.addTab(this.active?.shell.cwd));
+  }
+
+  // Amb l'editor o el paginador oberts, les tecles són seues: no es canvia de pestanya.
+  modalOpen() {
+    return !this.editor.root.hidden || (!!this.active && !this.active.term.pager.root.hidden);
+  }
+
+  activate(tab, focus = true) {
+    if (this.active && this.active !== tab && this.modalOpen()) return;
+    this.active = tab;
+    for (const t of this.tabs) t.term.root.hidden = t !== tab;
+    this.renderTabs();
+    this.saveTabs();
+    this.refreshGraph();
+    if (focus) {
+      tab.term.scroll();
+      tab.term.focus();
+    }
+  }
+
+  // L'última pestanya no es tanca: `exit` tanca el panell, com abans.
+  closeTab(tab) {
+    if (this.tabs.length === 1) {
+      if (!this.inline) this.close();
+      return;
+    }
+    if (tab === this.active && this.modalOpen()) return;
+    const i = this.tabs.indexOf(tab);
+    this.tabs.splice(i, 1);
+    tab.term.root.remove();
+    tab.term.pager.root.remove();
+    tab.button.remove();
+    if (tab === this.active) this.activate(this.tabs[Math.min(i, this.tabs.length - 1)]);
+    else {
+      this.renderTabs();
+      this.saveTabs();
+    }
+  }
+
+  renderTabs() {
+    this.tabBar.hidden = this.tabs.length < 2;
+    this.tabs.forEach((t, i) => {
+      const on = t === this.active;
+      t.label.textContent = `${i + 1}: ${t.shell.displayPath(t.shell.cwd)}`;
+      t.button.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.button.title = i < 9 ? `Alt+${i + 1}` : '';
+    });
+  }
+
+  // Els directoris que ja no existeixen (després de reiniciar o tornar a un pas) passen a `dir`.
+  fixCwds(dir) {
+    for (const t of this.tabs) if (!this.fs.isDir(t.shell.cwd)) t.shell.cwd = dir;
+    this.renderTabs();
   }
 
   // ---- Targeta dins de la pàgina ----
@@ -837,6 +936,7 @@ export class Simulator {
       b.addEventListener('click', fn);
       return b;
     };
+    actions.append(button(ICONS.plus, 'Nova pestanya (Alt+T)', () => this.newTab()));
     if (this.repoPath) {
       actions.append(
         button(ICONS.download, 'Descarrega el repositori (.tgz)', () => this.download()),
@@ -862,15 +962,38 @@ export class Simulator {
     (this.inline ? this.mount : document.body).append(panel);
     this.panel = panel;
 
-    this.term = new Terminal(body, {
-      onCommand: (cmd) => this.run(cmd),
-      onComplete: (before) => this.complete(before),
-      getPrompt: () => this.shell.prompt(),
-    });
-    this.term.history = [...this.shell.history];
-    this.term.historyIndex = this.term.history.length;
+    // Pestanyes de terminal: la barra només es veu quan n'hi ha més d'una.
+    this.body = body;
+    const pane = el('div', { class: 'gs-terms' });
+    this.tabBar = el('div', { class: 'gs-termtabs', hidden: '' });
+    this.tabList = el('div', { class: 'gs-termtabs__list', role: 'tablist', 'aria-label': 'Pestanyes de la terminal' });
+    this.newTabButton = el('button', { class: 'gs-termtabs__new', type: 'button', title: 'Nova pestanya (Alt+T)', 'aria-label': 'Nova pestanya' }, ICONS.plus);
+    this.newTabButton.addEventListener('click', () => this.newTab());
+    this.tabList.append(this.newTabButton);
+    this.tabBar.append(this.tabList);
+    this.stack = el('div', { class: 'gs-terms__stack' });
+    pane.append(this.tabBar, this.stack);
+    body.append(pane);
+    this.pane = pane;
     this.editor = new Editor(body);
-    this.term.pager = new Pager(body, this.term.root);
+    this.tabs = [];
+    this.termHistory = [...this.history];
+    for (const cwd of this.savedCwds) this.addTab(cwd);
+    this.activate(this.tabs[Math.min(Math.max(0, this.savedTab), this.tabs.length - 1)], false);
+    // Alt+T, Alt+W i Alt+1…9: Ctrl+Shift+T i Ctrl+T són del navegador i la pàgina no les rep.
+    panel.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.code === 'KeyT') {
+        e.preventDefault();
+        this.newTab();
+      } else if (e.code === 'KeyW' && this.tabs.length > 1) {
+        e.preventDefault();
+        this.closeTab(this.active);
+      } else if (/^Digit[1-9]$/.test(e.code) && this.tabs[Number(e.code.slice(5)) - 1]) {
+        e.preventDefault();
+        this.activate(this.tabs[Number(e.code.slice(5)) - 1]);
+      }
+    }, true);
     this.graph = new GraphView(body, {
       fs: this.fs,
       home: HOME,
@@ -886,7 +1009,6 @@ export class Simulator {
       this.term.autosize();
     });
     // Separador de la vista dividida: es pot arrossegar.
-    this.body = body;
     this.splitRatio = load('split', 0.5);
     this.splitter = el('div', { class: 'gs-split', role: 'separator', title: 'Arrossega per repartir l\'espai' });
     body.insertBefore(this.splitter, this.graph.root);
@@ -1065,18 +1187,21 @@ export class Simulator {
     save(`log:${this.id}`, this.log);
   }
 
-  run(cmd) {
+  run(cmd, tab = this.active) {
     this.queue = this.queue.then(async () => {
-      if (cmd.trim()) this.addLog(`${this.shell.displayPath(this.shell.cwd)}$ ${cmd.trim()}`);
+      const { shell, term } = tab;
+      if (cmd.trim()) this.addLog(`${shell.displayPath(shell.cwd)}$ ${cmd.trim()}`);
       this.syncConfigIn();
       const hadHomeRepo = this.fs.exists(`${HOME}/.git`);
       try {
-        await this.shell.run(cmd);
+        await shell.run(cmd);
       } catch (e) {
         console.error(e);
-        this.term.write(`error intern del simulador: ${e.message}\n`);
+        term.write(`error intern del simulador: ${e.message}\n`);
       }
-      if (!hadHomeRepo && this.fs.exists(`${HOME}/.git`)) this.warnHomeRepo();
+      if (!hadHomeRepo && this.fs.exists(`${HOME}/.git`)) this.warnHomeRepo(term);
+      // Una altra pestanya pot haver esborrat el directori d'aquesta.
+      if (this.tabs.includes(tab)) this.fixCwds(HOME);
       this.persist();
       await this.check();
       this.refreshGraph();
@@ -1086,10 +1211,10 @@ export class Simulator {
   }
 
   // Un error habitual: fer `git init` en la carpeta personal en lloc de la de l'exercici.
-  warnHomeRepo() {
+  warnHomeRepo(term) {
     const target = this.repoPath ? this.repoDir() : null;
     if (target === HOME) return;
-    this.term.write(ansi.yellow(
+    term.write(ansi.yellow(
       `\nAtenció: has creat el repositori en la carpeta personal (~)${target ? `, però l'exercici es comprova en ${target.replace(HOME, '~')}` : ''}.\n` +
       'Així, tots els fitxers de ~ formen part del repositori. Per desfer-ho, esborra la carpeta .git:\n\n',
     ) + '  rm -rf ~/.git\n\n');
@@ -1367,7 +1492,7 @@ export class Simulator {
         return;
       }
       if (cwd && this.fs.isDir(cwd)) this.shell.cwd = cwd;
-      else if (!this.fs.isDir(this.shell.cwd)) this.shell.cwd = this.fs.isDir(dir) ? dir : dirname(dir);
+      this.fixCwds(this.fs.isDir(dir) ? dir : dirname(dir));
       const keep = this.steps.slice(0, step.index + 1).map((s) => s.key);
       this.progress = new Set(keep);
       this.checkpoints.keepOnly(keep);
@@ -1395,8 +1520,8 @@ export class Simulator {
     if (ask && !window.confirm(`Vols esborrar ${many ? 'els repositoris' : 'el directori'} ${this.labelList()} i reiniciar el progrés d'aquest exercici?`)) return;
     for (const dir of this.allDirs()) {
       if (this.fs.exists(dir)) this.fs.rmRecursive(dir);
-      if (this.shell.cwd === dir || this.shell.cwd.startsWith(dir + '/')) this.shell.cwd = HOME;
     }
+    this.fixCwds(HOME);
     this.progress.clear();
     this.checkpoints.clear();
     save(`progress:${this.id}`, []);

@@ -652,6 +652,98 @@ body.gs-hide-toc .md-sidebar--secondary {
 
 .gs-term[hidden], .gs-graph[hidden] { display: none; }
 
+/* ---------------------------------------------------------------- pestanyes de la terminal */
+
+/* Les terminals (una per pestanya) van una damunt de l'altra; només es veu l'activa. */
+.gs-terms {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gs-terms__stack {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.gs-termtabs {
+  flex: none;
+  border-bottom: 0.05rem solid var(--md-default-fg-color--lightest);
+  font-family: var(--md-text-font-family);
+  font-size: 0.65rem;
+}
+
+.gs-termtabs[hidden] { display: none; }
+
+.gs-termtabs__list {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gs-termtab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 12rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.7rem;
+  border: 0;
+  border-bottom: 0.1rem solid transparent;
+  background: transparent;
+  color: var(--md-default-fg-color--light);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gs-termtab__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gs-termtab[aria-selected="true"] {
+  border-bottom-color: var(--md-primary-fg-color);
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+}
+
+.gs-termtab:hover { color: var(--md-default-fg-color); }
+
+.gs-termtab__close,
+.gs-termtabs__new {
+  display: inline-flex;
+  padding: 0.1rem;
+  border: 0;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gs-termtab__close svg,
+.gs-termtabs__new svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: currentColor;
+}
+
+.gs-termtab__close { opacity: 0.6; }
+.gs-termtab__close:hover,
+.gs-termtabs__new:hover { opacity: 1; background: var(--md-default-fg-color--lightest); }
+
+.gs-termtabs__new {
+  align-self: center;
+  margin: 0 0.3rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.gs-termtab:focus-visible,
+.gs-termtabs__new:focus-visible { outline: 2px solid var(--md-accent-fg-color); outline-offset: -2px; }
+
 /* Vista dividida: terminal i graf alhora. Sense --row, un damunt de l'altre. */
 .gs-panel__body--split {
   display: flex;
@@ -660,7 +752,7 @@ body.gs-hide-toc .md-sidebar--secondary {
 
 .gs-panel__body--row { flex-direction: row; }
 
-.gs-panel__body--split > .gs-term,
+.gs-panel__body--split > .gs-terms,
 .gs-panel__body--split > .gs-graph {
   position: relative;
   inset: auto;
@@ -668,7 +760,7 @@ body.gs-hide-toc .md-sidebar--secondary {
   min-height: 0;
 }
 
-.gs-panel__body--split > .gs-term { flex: 0 0 var(--gs-split, 50%); }
+.gs-panel__body--split > .gs-terms { flex: 0 0 var(--gs-split, 50%); }
 .gs-panel__body--split > .gs-graph { flex: 1 1 0; }
 
 .gs-split {
