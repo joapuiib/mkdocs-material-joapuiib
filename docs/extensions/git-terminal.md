@@ -270,8 +270,15 @@ La terminal inclou una _shell_ mínima i una implementació de Git sobre
     `reset`, `diff`, `log` (amb `--graph`), `show`, `branch`, `switch`, `checkout`, `merge`
     (amb conflictes), `rebase`, `tag`, `cherry-pick`, `revert`, `remote`, `fetch`, `push`, `pull` i `clone`,
     amb remots simulats de GitHub.
-- __Graf__: el botó __Graf__ mostra els _commits_ i les branques del repositori al costat
+- __Graf__: l'interruptor __Graf__ mostra els _commits_ i les branques del repositori al costat
     de la terminal, que sempre es veu.
+- __Pestanyes__: el botó :material-plus: o ++alt+t++ obri una altra terminal sobre els mateixos
+    fitxers, per exemple per treballar en un clon i en el repositori original alhora. Cada
+    pestanya té el seu directori actual i totes comparteixen l'historial d'ordres. ++alt+1++…++alt+9++
+    canvia de pestanya, i ++alt+w++ o `exit` la tanca.
+
+    > Les dreceres de les pestanyes del navegador (++ctrl+t++, ++ctrl+shift+t++, ++ctrl+w++) no
+    > es poden utilitzar: el navegador no les passa a la pàgina.
 - __Autocompletat__: la tecla ++tab++ completa ordres, branques, fitxers, les opcions llargues de
     les ordres de Git (`--squash`) i les claus de `git config` (`user.name`).
 - __Editors__: `nano` i `code` obrin un editor senzill, i `vi` o `vim`, un editor Vim.
