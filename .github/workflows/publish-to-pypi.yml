@@ -30,6 +30,10 @@ jobs:
           npm ci
           npm test
           npm run build
+      - name: Test
+        run: |
+          pip install ".[test]"
+          pytest
       - name: Install pypa/build
         run: >-
           python -m
