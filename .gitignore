@@ -167,3 +167,9 @@ cython_debug/
 
 # Vendored third-party bundles
 !material_joapuiib/templates/vendor/**/dist/
+
+# Simulador de Git
+simulador/node_modules/
+# Generats amb `npm run build` (el CI els genera abans de publicar)
+material_joapuiib/templates/javascript/gitsim.js
+material_joapuiib/templates/javascript/gitsim-vim.js

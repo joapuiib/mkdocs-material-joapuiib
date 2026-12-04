@@ -11,7 +11,9 @@ Grade the answers downloaded from the LMS (a folder or a ``.zip``)::
 
     python -m material_joapuiib.examtool grade \\
         --private examen.key --source docs/examens/examen.md \\
-        --submissions entregues.zip --csv notes.csv --essays redaccions/
+        --submissions entregues.zip --csv notes.csv --essays redaccions/ --git repositoris/
+
+``--git`` saves, for each ``quiz-git`` answer, the repository (``.tgz``) and the command log.
 """
 from __future__ import annotations
 
@@ -94,6 +96,10 @@ def score(solution: dict, answer) -> float | None:
         return None
     if answer is None:
         return 0.0
+    if kind == "git":
+        # Steps checked in the browser: the fraction of steps completed.
+        total = answer.get("total") or 0
+        return len(answer.get("done") or []) / total if total else 0.0
     if kind == "choice":
         correct, chosen = set(solution["correct"]), set(answer)
         if len(correct) == 1:
@@ -151,6 +157,20 @@ def write_essays(directory: Path, solutions: dict, payload: dict) -> None:
     (directory / f"{_slug(payload['name'])}.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def write_git(directory: Path, solutions: dict, payload: dict) -> None:
+    """Save the repository and the command log of every ``quiz-git`` answer."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for qid in (q for q, s in solutions.items() if s["type"] == "git"):
+        answer = find_answer(payload["answers"], qid)
+        if not answer:
+            continue
+        base = directory / f"{_slug(payload['name'])}-{qid}"
+        if answer.get("repo"):
+            base.with_suffix(".tgz").write_bytes(base64.b64decode(answer["repo"]))
+        log = "\n".join(answer.get("log") or [])
+        base.with_name(base.name + "-historial.txt").write_text(log + "\n" if log else "", encoding="utf-8")
+
+
 def cmd_grade(args) -> int:
     private = RSA.import_key(Path(args.private).read_bytes())
     solutions_by_exam = load_solutions(Path(args.source))
@@ -180,6 +200,8 @@ def cmd_grade(args) -> int:
                      "events": [e for e in payload.get("events", []) if e.get("type") not in ("consent", "unlock")], **res})
         if args.essays:
             write_essays(Path(args.essays), solutions, payload)
+        if args.git:
+            write_git(Path(args.git), solutions, payload)
 
     rows.sort(key=lambda r: r["student"].lower())
     for r in rows:
@@ -212,6 +234,7 @@ def main(argv=None) -> int:
     gr.add_argument("--exam", help="identificador de l'examen (per defecte, el primer)")
     gr.add_argument("--csv", help="fitxer CSV d'eixida")
     gr.add_argument("--essays", help="carpeta on es guarden les respostes de redacció")
+    gr.add_argument("--git", help="carpeta on es guarden els repositoris i l'historial de les preguntes de Git")
 
     args = parser.parse_args(argv)
     if args.command == "keygen":

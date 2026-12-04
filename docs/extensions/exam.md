@@ -24,8 +24,6 @@ professorat desxifra i corregeix en local.
 4. El professorat descarrega les entregues i les corregeix amb la ferramenta `examtool`, que
     llig la solució del fitxer Markdown de l'examen.
 
-!!! warning "El xifratge protegeix la solució, no impedeix que l'alumnat consulte apunts ni que modifique les respostes abans d'exportar-les."
-
 ## Configuració
 
 Cal afegir l'extensió `quiz` i excloure `quiz` i `exam` de `inline_blocks`:
@@ -33,7 +31,7 @@ Cal afegir l'extensió `quiz` i excloure `quiz` i `exam` de `inline_blocks`:
 ```yaml title="properdocs.yml"
 markdown_extensions:
   - inline_blocks:
-      exclude_blocks: [html, quiz, quiz-test, quiz-text, quiz-match, quiz-order, quiz-essay, exam]
+      exclude_blocks: [html, quiz, quiz-test, quiz-text, quiz-match, quiz-order, quiz-essay, quiz-git, exam]
   - material_joapuiib.extensions.quiz:
       public_key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...
 ```
@@ -149,6 +147,7 @@ Cada tipus de pregunta té el seu bloc. La sintaxi de cadascun, amb exemples, es
 | `quiz-match`    | Elements `esquerra -> dreta`                        | Automàtica, per parelles correctes                |
 | `quiz-order`    | Elements en l'ordre correcte (es mostren barrejats) | Automàtica, per posicions correctes               |
 | `quiz-essay`    | Cap                                                 | Manual                                            |
+| `quiz-git`      | Passos amb `///> check`                             | Automàtica, en el navegador, per passos completats |
 
 ### Puntuació
 
@@ -161,8 +160,45 @@ Cada pregunta val `points` punts (1 per defecte) i les respostes incorrectes res
 | Resposta curta   | Tots els punts                  | No resta.                                                         |
 | Relacionar       | `1/n` per cada parella correcta | Cada parella incorrecta anul·la una correcta. Sense triar, no resta. |
 | Ordenar          | `1/n` per cada element al seu lloc | Cada element fora de lloc anul·la un de correcte, sense baixar de 0. |
+| Git              | `1/n` per cada pas completat    | No resta.                                                         |
 
 La nota total no baixa mai de 0. Cada pregunta mostra com resta un error.
+
+### Pregunta de Git
+
+La pregunta `quiz-git` mostra una [terminal de Git](git-terminal.md) en línia. El cos del bloc
+és l'enunciat, amb els passos marcats igual que en el bloc `/// git-terminal`:
+
+````markdown
+//// quiz-git | Crea la branca `develop` i integra-la en `main`.
+    repo: ~/examen
+    hide_checks: true
+    points: 2
+
+1. Crea el repositori `examen`.
+
+    ///> check | repo()
+
+2. Crea la branca `develop`.
+
+    ///> check | branch('develop')
+
+3. Fusiona `develop` en `main`.
+
+    ///> check | includes('main', 'develop')
+////
+````
+
+- __`repo`__: directori on es comproven els passos. És obligatori: sense `repo` no es guarda
+    l'historial i la pregunta es considera sense contestar.
+- __`repos`__, __`files`__: (opcionals) igual que en [`/// git-terminal`](git-terminal.md#sintaxi).
+- __`hide_checks`__: (opcional) `true` amaga el resultat dels passos a l'alumnat. Les
+    comprovacions es fan igual.
+- __`points`__: (opcional) puntuació de la pregunta.
+
+La pregunta es considera contestada quan s'executa la primera ordre. La resposta inclou els
+passos completats, l'historial d'ordres i el repositori en `.tgz`. En acabar l'examen, el
+navegador esborra el repositori i el progrés de cada pregunta de Git.
 
 ## Correcció
 
@@ -172,7 +208,8 @@ python -m material_joapuiib.examtool grade \
     --source docs/examens/ud4.md \
     --submissions entregues.zip \
     --csv notes.csv \
-    --essays redaccions/
+    --essays redaccions/ \
+    --git repositoris/
 ```
 
 - __`--submissions`__: carpeta o fitxer `.zip` amb els fitxers pujats (per exemple, el
@@ -180,6 +217,8 @@ python -m material_joapuiib.examtool grade \
 - __`--csv`__: (opcional) taula amb la nota de cada pregunta, l'hora d'inici (`start`) i la de lliurament (`date`).
 - __`--essays`__: (opcional) carpeta on es guarda un fitxer per estudiant amb les respostes
     de redacció, per corregir-les a mà.
+- __`--git`__: (opcional) carpeta on es guarden, per cada pregunta de Git, el repositori
+    (`<nom>-<pregunta>.tgz`) i l'historial d'ordres (`<nom>-<pregunta>-historial.txt`).
 - __`--exam`__: (opcional) identificador de l'examen, si el fitxer en té més d'un.
 
 La ferramenta ignora els fitxers que no són entregues vàlides i les d'un altre examen, i avisa

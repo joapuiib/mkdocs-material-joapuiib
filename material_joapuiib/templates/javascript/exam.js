@@ -94,7 +94,8 @@
 
   var BLOCKED_EVENTS = ["copy", "cut", "paste", "contextmenu", "dragstart", "drop"];
   var LOCKING_EVENTS = { copy: 1, cut: 1, paste: 1 };
-  var ANSWER_FIELDS = ".exam-essay, .exam-text, .exam-table-input";
+  // The Git simulator's command line and editor are answer boxes too (`quiz-git`).
+  var ANSWER_FIELDS = ".exam-essay, .exam-text, .exam-table-input, .gs-term__input, .gs-editor__area";
 
   /* Copy, cut and paste inside the answer boxes use `clipboard`, kept in memory: the system
      clipboard is never read nor written, so text cannot get in or out of the exam. */
@@ -1021,6 +1022,22 @@
     };
   }
 
+  // `quiz-git`: the answer is the state of the inline Git simulator (javascript/gitsim.js), which
+  // keeps it in the browser by itself. `get(true)` adds the repository (.tgz in base64), which is
+  // only sent with the exam, not kept in the draft.
+  function setupGit(quiz, onChange) {
+    var anchor = quiz.querySelector(".gitsim");
+    if (!anchor) return null;
+    anchor.addEventListener("gitsim:change", onChange);
+    return {
+      get: function (full) {
+        return window.GitSim && window.GitSim.state ? window.GitSim.state(anchor, { repo: !!full }) : null;
+      },
+      set: function () { /* the simulator restores its own state */ },
+      clear: function () { if (window.GitSim && window.GitSim.clear) window.GitSim.clear(anchor); },
+    };
+  }
+
   function setupQuiz(quiz, onChange) {
     switch (quiz.dataset.quizType) {
       case "single":
@@ -1029,6 +1046,7 @@
       case "essay": return setupEssay(quiz, onChange);
       case "match": return setupMatch(quiz, onChange);
       case "order": return setupOrder(quiz, onChange);
+      case "git": return setupGit(quiz, onChange);
       default: return null;
     }
   }
@@ -1267,14 +1285,15 @@
       });
     }
 
-    function collect() {
+    // `full`: the answers that are sent (with the Git repositories), not the draft.
+    function collect(full) {
       var answers = {};
-      quizzes.forEach(function (q) { answers[q.dataset.quizId] = handlers[q.dataset.quizId].get(); });
+      quizzes.forEach(function (q) { answers[q.dataset.quizId] = handlers[q.dataset.quizId].get(full); });
       return answers;
     }
 
     function update() {
-      var answers = collect();
+      var answers = collect(false);
       var done = 0;
       quizzes.forEach(function (q, i) {
         var answered = answers[q.dataset.quizId] !== null;
@@ -1321,6 +1340,7 @@
         window.localStorage.removeItem("exam-lockdown:" + exam.dataset.examId);
         window.sessionStorage.removeItem("exam-lockdown:" + exam.dataset.examId);
       } catch (e) { /* ignore */ }
+      quizzes.forEach(function (q) { if (handlers[q.dataset.quizId].clear) handlers[q.dataset.quizId].clear(); });
       try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (e) { /* ignore */ }
 
       function logout() {
@@ -1354,6 +1374,7 @@
       var answers = collect();
       var pending = [];
       quizzes.forEach(function (q, i) { if (answers[q.dataset.quizId] === null) pending.push(i + 1); });
+      answers = collect(true);
       askConfirm(pending.length ? fmt(m.finishPending, { m: pending.length }) : m.finishConfirm, m.finish, m.cancel)
         .then(function (ok) { if (ok) doExport(); });
 
