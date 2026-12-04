@@ -41,8 +41,7 @@ current one, the first error whose condition holds marks it as failed and shows 
         Has fet el _commit_ sense afegir `musica.txt`.
         ///
 
-Each block needs a blank line before it: otherwise the first one is read as part of the step
-text and, inside a ``/// git-terminal`` block, the next ones end up outside the step.
+The first block needs a blank line before it: otherwise it is read as part of the step text.
 With the ``inline_blocks`` extension, each block fits in one line::
 
     1. Fes un _commit_ que només incloga `musica.txt`.

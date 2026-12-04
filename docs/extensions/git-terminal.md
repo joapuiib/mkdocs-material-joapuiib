@@ -193,9 +193,8 @@ següents, si també es compleixen), i un pas completat queda marcat encara que 
 després. En completar un pas, es guarda un punt de control: un clic en la icona del pas torna
 el repositori a l'estat d'aquell moment.
 
-Els blocs van dins de l'element de la llista, separats per una línia en blanc del text del pas
-i entre ells: sense aquesta línia, el primer bloc es llegeix com a part del text i, dins d'un
-bloc `/// git-terminal`, els següents queden fora del pas.
+Els blocs van dins de l'element de la llista, separats per una línia en blanc del text del pas:
+sense aquesta línia, el primer bloc es llegeix com a part del text.
 
 - __`///> check | expressió`__: expressió que ha de ser certa per completar el pas.
 - __`///# error | expressió # missatge`__: (opcional) error que es comprova mentre el pas és
