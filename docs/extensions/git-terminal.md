@@ -41,16 +41,21 @@ El bloc `/// git-terminal` marca on va el simulador. L'argument és el títol de
 opcions indiquen on es comproven els passos:
 
 ````markdown
-/// git-terminal | Exercici: Branques
-    id: branques
-    repo: ~/bloc2_exercici
+/// git-terminal | Exercici 2
+    id: exercici2
+    repo: ~/exercici2
 ///
 
-1. Crea un repositori de Git anomenat `bloc2_exercici`.
+1. Crea el repositori `exercici2`.
 
     ///> check | repo()
 
-2. Crea una branca `develop`.
+2. Configura el teu nom i correu amb `git config --global` i crea un _commit_ amb el fitxer
+    `README.md`.
+
+    ///> check | inTree('HEAD', 'README.md')
+
+3. Crea una branca `develop`.
 
     ///> check | branch('develop')
 ````
@@ -89,9 +94,9 @@ El contingut del bloc és el text de la targeta, en un color més suau; la negre
 el color del text i fa de títol. Sense contingut, la targeta només mostra el progrés i el botó.
 
 ````markdown
-/// git-terminal | Exercici: Branques
-    id: branques
-    repo: ~/bloc2_exercici
+/// git-terminal | Exercici 2
+    id: exercici2
+    repo: ~/exercici2
 
 __Practica aquest exercici en el simulador de Git__
 
@@ -103,9 +108,9 @@ repositori arriba a l'estat que demana l'enunciat.
 ??? example "Exemple: Terminal de pàgina"
     La targeta obri la terminal en el panell lateral, que comprova els passos següents.
 
-    /// git-terminal | Exercici: Branques
-        id: branques
-        repo: ~/bloc2_exercici
+    /// git-terminal | Exercici 2
+        id: exercici2
+        repo: ~/exercici2
 
     __Practica aquest exercici en el simulador de Git__
 
@@ -113,11 +118,16 @@ repositori arriba a l'estat que demana l'enunciat.
     repositori arriba a l'estat que demana l'enunciat.
     ///
 
-    1. Crea un repositori de Git anomenat `bloc2_exercici`.
+    1. Crea el repositori `exercici2`.
 
         ///> check | repo()
 
-    2. Crea una branca `develop`.
+    2. Configura el teu nom i correu amb `git config --global` i crea un _commit_ amb el fitxer
+        `README.md`.
+
+        ///> check | inTree('HEAD', 'README.md')
+
+    3. Crea una branca `develop`.
 
         ///> check | branch('develop')
 
