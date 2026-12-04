@@ -47,6 +47,12 @@
 
 .md-typeset figcaption {
   color: var(--md-default-fg-color--light);
+  max-width: 40rem;
+}
+
+/* Avoid splitting identifiers in table cells; the table scrolls instead */
+.md-typeset td code {
+  word-break: normal;
 }
 
 .md-typeset figure.shadow > p img,
