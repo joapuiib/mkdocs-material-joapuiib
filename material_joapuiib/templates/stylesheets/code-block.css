@@ -33,6 +33,8 @@
 .md-typeset .highlight.interface span.filename::before,
 .md-typeset .highlight.record span.filename::before {
     position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
     left: .8823529412em;
     width: 1.4705882353em;
     height: 1.4705882353em;
