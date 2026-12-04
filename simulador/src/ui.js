@@ -850,12 +850,12 @@ export class Simulator {
       actions.append(this.dockButton, button(ICONS.minimize, 'Amaga la terminal', () => this.close()));
     }
     // La terminal sempre es veu; el graf de commits s'activa al costat.
-    const tabs = el('div', { class: 'gs-tabs' });
-    this.graphButton = el('button', { class: 'gs-tab', type: 'button', 'aria-label': 'Graf de commits', 'aria-pressed': 'false' }, `${ICONS.graph}<span>Graf</span>`);
+    this.graphButton = el('button', {
+      class: 'gs-switch', type: 'button', role: 'switch', 'aria-label': 'Graf de commits', 'aria-checked': 'false',
+    }, `${ICONS.graph}<span class="gs-switch__label">Graf</span><span class="gs-switch__track" aria-hidden="true"></span>`);
     this.graphButton.addEventListener('click', () => this.setGraph(!this.graphOn));
-    tabs.append(this.graphButton);
     if (this.hideChecks) this.panelProgress.hidden = true;
-    head.append(title, tabs, this.panelProgress, actions);
+    head.append(title, this.graphButton, this.panelProgress, actions);
     const body = el('div', { class: 'gs-panel__body' });
     panel.append(resizer, head, body);
     if (this.inline) resizer.hidden = true;
@@ -961,7 +961,7 @@ export class Simulator {
 
   setGraph(on, focus = true) {
     this.graphOn = on;
-    this.graphButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.graphButton.setAttribute('aria-checked', on ? 'true' : 'false');
     this.graphButton.title = on ? 'Amaga el graf de commits' : 'Mostra el graf de commits al costat de la terminal';
     save('graph', on);
     this.graph.root.hidden = !on;
