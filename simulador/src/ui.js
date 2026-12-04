@@ -927,9 +927,10 @@ export class Simulator {
   }
 
   // Vista dividida: costat a costat amb el panell avall, una damunt de l'altra a la dreta
-  // o quan el panell és estret.
+  // o quan el panell és estret. En línia cal més amplària: el contingut de la pàgina és estret.
   splitRow() {
-    return this.side() === 'bottom' && this.panel.getBoundingClientRect().width >= 720;
+    const min = this.inline ? 960 : 720;
+    return this.side() === 'bottom' && this.panel.getBoundingClientRect().width >= min;
   }
 
   applySplit() {

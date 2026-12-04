@@ -210,6 +210,11 @@
   line-height: normal;
 }
 
+/* En línia, amb la terminal i el graf un damunt de l'altre, el panell creix perquè hi càpien tots dos. */
+.md-typeset .gs-panel--inline:has(.gs-panel__body--split:not(.gs-panel__body--row)) {
+  height: 36rem;
+}
+
 /* Els estils del contingut (llistes, paràgrafs, botons) no s'apliquen dins de la terminal. */
 .md-typeset .gs-panel--inline :is(ul, ol, li, p) {
   margin: 0;
