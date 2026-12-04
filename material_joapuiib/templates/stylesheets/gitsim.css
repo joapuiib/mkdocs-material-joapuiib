@@ -49,7 +49,7 @@
 .md-typeset .gs-card__content > * { margin: 0.3em 0 0; }
 .md-typeset .gs-card__content > :first-child { margin-top: 0; }
 .md-typeset .gs-card__content strong { color: var(--md-default-fg-color); }
-.md-typeset .gs-card__status { margin: 0.4em 0 0.8em; font-size: 0.75rem; color: var(--md-default-fg-color--light); }
+.md-typeset .gs-card__status { margin: 0.4em 0 0.8em; color: var(--md-default-fg-color--light); }
 .md-typeset .gs-card__button { margin: 0; }
 
 .gs-progress {
@@ -361,6 +361,9 @@ body.gs-hide-toc .md-sidebar--secondary {
   user-select: text;
 }
 
+/* Les ordres executades es tallen per caràcters, igual que la línia d'ordres mentre s'escriuen. */
+.gs-term .gs-term__cmd { word-break: break-all; }
+
 .gs-term__line {
   position: relative;
 }
@@ -518,8 +521,15 @@ body.gs-hide-toc .md-sidebar--secondary {
 }
 
 @media screen and (max-width: 44.9375em) {
-  .gs-panel__progress { display: none; }
+  /* En mòbil, només el comptador de passos: la barra no hi cap. */
+  .gs-panel__progress { flex: none; margin-left: 0; }
+  .gs-panel__progress .gs-progress { display: none; }
   .gs-term { font-size: 0.7rem; padding: 0.5rem 0.6rem; }
+}
+
+/* En pantalles tàctils, iOS amplia la pàgina en enfocar un camp de text de menys de 16 px. */
+@media (pointer: coarse) {
+  .gs-term, .gs-editor__area, .gs-graph__select { font-size: 16px; }
 }
 
 /* ---------------------------------------------------------------- paginador (less) */

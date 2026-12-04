@@ -281,7 +281,16 @@ class Terminal {
       }
       this.autosize();
     });
-    new ResizeObserver(() => { this.autosize(); this.fitScreen(); }).observe(this.root);
+    // Si la terminal estava avall, hi continua quan canvia d'alçària (per exemple, en obrir el graf).
+    this.atBottom = true;
+    this.root.addEventListener('scroll', () => {
+      this.atBottom = this.root.scrollTop + this.root.clientHeight >= this.root.scrollHeight - 4;
+    });
+    new ResizeObserver(() => {
+      this.autosize();
+      this.fitScreen();
+      if (this.atBottom) this.root.scrollTop = this.root.scrollHeight;
+    }).observe(this.root);
   }
 
   // El prompt va davant de la primera línia i el text continua davall, com en una terminal.
@@ -293,6 +302,12 @@ class Terminal {
 
   write(text) {
     this.output.insertAdjacentHTML('beforeend', ansiToHtml(text));
+    this.scroll();
+  }
+
+  // Línia d'ordre ja executada: es talla per caràcters, com quan s'escrivia, i no per paraules.
+  echo(line) {
+    this.output.insertAdjacentHTML('beforeend', `<span class="gs-term__cmd">${ansiToHtml(line)}</span>\n`);
     this.scroll();
   }
 
@@ -397,7 +412,7 @@ class Terminal {
       e.preventDefault();
       const cmd = this.input.value;
       this.input.value = '';
-      this.write(this.getPrompt() + cmd + '\n');
+      this.echo(this.getPrompt() + cmd);
       if (cmd.trim()) {
         this.history.push(cmd);
       }
@@ -429,14 +444,15 @@ class Terminal {
         this.input.selectionStart = this.input.selectionEnd = pos + result.insert.length;
       }
       if (result.options) {
-        this.write(this.getPrompt() + this.input.value + '\n' + result.options.join('  ') + '\n');
+        this.echo(this.getPrompt() + this.input.value);
+        this.write(result.options.join('  ') + '\n');
       }
     } else if (e.key === 'l' && e.ctrlKey) {
       e.preventDefault();
       this.clearScreen();
     } else if (e.key === 'c' && e.ctrlKey && !this.input.value.slice(this.input.selectionStart, this.input.selectionEnd)) {
       e.preventDefault();
-      this.write(this.getPrompt() + this.input.value + '^C\n');
+      this.echo(this.getPrompt() + this.input.value + '^C');
       this.input.value = '';
     } else if (e.key === 'd' && e.ctrlKey && !e.altKey && !e.metaKey) {
       // Com en bash: amb la línia buida és `exit`; si no, esborra el caràcter del cursor.
@@ -835,7 +851,7 @@ export class Simulator {
     }
     // La terminal sempre es veu; el graf de commits s'activa al costat.
     const tabs = el('div', { class: 'gs-tabs' });
-    this.graphButton = el('button', { class: 'gs-tab', type: 'button', 'aria-pressed': 'false' }, `${ICONS.graph}<span>Graf</span>`);
+    this.graphButton = el('button', { class: 'gs-tab', type: 'button', 'aria-label': 'Graf de commits', 'aria-pressed': 'false' }, `${ICONS.graph}<span>Graf</span>`);
     this.graphButton.addEventListener('click', () => this.setGraph(!this.graphOn));
     tabs.append(this.graphButton);
     if (this.hideChecks) this.panelProgress.hidden = true;
@@ -1053,18 +1069,30 @@ export class Simulator {
     this.queue = this.queue.then(async () => {
       if (cmd.trim()) this.addLog(`${this.shell.displayPath(this.shell.cwd)}$ ${cmd.trim()}`);
       this.syncConfigIn();
+      const hadHomeRepo = this.fs.exists(`${HOME}/.git`);
       try {
         await this.shell.run(cmd);
       } catch (e) {
         console.error(e);
         this.term.write(`error intern del simulador: ${e.message}\n`);
       }
+      if (!hadHomeRepo && this.fs.exists(`${HOME}/.git`)) this.warnHomeRepo();
       this.persist();
       await this.check();
       this.refreshGraph();
       this.notify();
     });
     return this.queue;
+  }
+
+  // Un error habitual: fer `git init` en la carpeta personal en lloc de la de l'exercici.
+  warnHomeRepo() {
+    const target = this.repoPath ? this.repoDir() : null;
+    if (target === HOME) return;
+    this.term.write(ansi.yellow(
+      `\nAtenció: has creat el repositori en la carpeta personal (~)${target ? `, però l'exercici es comprova en ${target.replace(HOME, '~')}` : ''}.\n` +
+      'Així, tots els fitxers de ~ formen part del repositori. Per desfer-ho, esborra la carpeta .git:\n\n',
+    ) + '  rm -rf ~/.git\n\n');
   }
 
   // ---- Autocompletat ----
