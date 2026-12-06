@@ -71,6 +71,27 @@ Estes són les notes d'esta diapositiva. Sols les veu qui prem `S`.
 
 ---
 
+## Transicions
+
+La transició entre diapositives es tria per a tot el conjunt amb `transition` al *front matter*. Els valors vàlids de reveal.js són `default`, `cube`, `page`, `concave`, `zoom`, `linear`, `fade`, `none` i `slide`. Sense la clau, s'usa `default`.
+
+```yaml
+---
+template: slides.html
+transition: fade
+---
+```
+
+Una diapositiva concreta pot canviar-ho (o afegir qualsevol altre atribut `data-*` de reveal.js) amb un comentari en una línia pròpia:
+
+```markdown
+<!-- .slide: data-transition="zoom" data-transition-speed="fast" -->
+```
+
+El comentari desapareix del contingut i els atributs passen a la `<section>` de la diapositiva. En una pila vertical, cada diapositiva té els seus. Es tenen en compte només els atributs `data-*`; els altres comentaris s'ignoren.
+
+---
+
 ## Fragments
 
 Els elements amb classe `fragment` apareixen un a un en avançar la presentació:

@@ -38,3 +38,30 @@ def test_next_notes_without_notes():
     assert result[0].startswith("<hr>")
     assert result[1] == "<p>b</p>"
     assert result[2] is None
+
+
+def test_extract_attributes():
+    lines = ["# T", '<!-- .slide: data-transition="fade" data-transition-speed=\'fast\' -->', "text"]
+
+    kept, attrs = SlidesPlugin._extract_attributes(lines)
+
+    assert kept == ["# T", "text"]
+    assert attrs == ' data-transition="fade" data-transition-speed="fast"'
+
+
+def test_extract_attributes_ignores_other_comments_and_fences():
+    lines = ["<!-- nota -->", "```", '<!-- .slide: data-x="1" -->', "```"]
+
+    kept, attrs = SlidesPlugin._extract_attributes(lines)
+
+    assert kept == lines
+    assert attrs == ""
+
+
+def test_extract_attributes_keeps_only_data_and_escapes():
+    kept, attrs = SlidesPlugin._extract_attributes(
+        ['<!-- .slide: onclick="x" data-a="&quot;<b>" -->']
+    )
+
+    assert kept == []
+    assert attrs == ' data-a="&amp;quot;&lt;b&gt;"'

@@ -130,11 +130,11 @@
         {% if slide | length > 1 %}
           <section{{ title_class }}>
             {% for html in slide %}
-              <section>{{ html }}</section>
+              <section{{ html.attrs }}>{{ html.html }}</section>
             {% endfor %}
           </section>
         {% else %}
-          <section{{ title_class }}>{{ slide[0] }}</section>
+          <section{{ title_class }}{{ slide[0].attrs }}>{{ slide[0].html }}</section>
         {% endif %}
       {% endfor %}
     </div>
@@ -334,7 +334,7 @@
         hash: true,
         slideNumber: 'c/t',
 
-        transition: 'default', // default/cube/page/concave/zoom/linear/fade/none
+        transition: {{ (page.meta.transition or 'default') | string | tojson }}, // default/cube/page/concave/zoom/linear/fade/none/slide
         // Learn about plugins: https://revealjs.com/plugins/
         // Bundled KaTeX (same as theme-base.html) instead of the plugin's default CDN.
         katex: { local: '{{ "vendor/katex" | url }}' },

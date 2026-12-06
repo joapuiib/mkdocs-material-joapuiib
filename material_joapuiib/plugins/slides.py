@@ -1,4 +1,5 @@
 import re
+from html import escape
 
 import markdown
 from markdown.extensions.toc import unique
@@ -48,6 +49,7 @@ class SlidesPlugin(BasePlugin):
             vertical = []
             for vertical_lines in self._split('\n'.join(horizontal_lines), '--'):
                 content_lines, note_lines = self._extract_notes(vertical_lines)
+                content_lines, attrs = self._extract_attributes(content_lines)
 
                 md.reset()
                 html = md.convert('\n'.join(content_lines).strip('\n'))
@@ -58,7 +60,7 @@ class SlidesPlugin(BasePlugin):
                     md.reset()
                     notes_html = md.convert('\n'.join(note_lines).strip('\n'))
 
-                vertical.append([html, notes_html])
+                vertical.append([html, notes_html, attrs])
             slides.append(vertical)
 
         if page.meta.get('next_notes'):
@@ -66,8 +68,11 @@ class SlidesPlugin(BasePlugin):
 
         return [
             [
-                html + (f'<aside class="notes">{notes}</aside>' if notes is not None else '')
-                for html, notes in vertical
+                {
+                    'html': html + (f'<aside class="notes">{notes}</aside>' if notes is not None else ''),
+                    'attrs': attrs,
+                }
+                for html, notes, attrs in vertical
             ]
             for vertical in slides
         ]
@@ -133,6 +138,33 @@ class SlidesPlugin(BasePlugin):
                 note_lines = [line[len('Note:'):].lstrip()] + lines[i + 1:]
                 return lines[:i], note_lines
         return lines, None
+
+    _SLIDE_COMMENT_RE = re.compile(r'^\s*<!--\s*\.slide:(.*?)-->\s*$')
+    _ATTR_RE = re.compile(r'''(data-[\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')''')
+
+    @classmethod
+    def _extract_attributes(cls, lines):
+        """
+        Removes the `<!-- .slide: data-x="y" ... -->` lines (reveal.js syntax)
+        from a slide's lines, outside fenced code blocks, and returns
+        (remaining_lines, attrs), with attrs as a ready-to-print string of
+        escaped ` data-*="..."` attributes for the slide's <section>. Only
+        `data-*` attributes are kept; other comments are left untouched.
+        """
+        kept = []
+        attrs = {}
+        in_fence = False
+        for line in lines:
+            if cls._FENCE_RE.match(line):
+                in_fence = not in_fence
+            match = None if in_fence else cls._SLIDE_COMMENT_RE.match(line)
+            if not match:
+                kept.append(line)
+                continue
+            for name, dq, sq in cls._ATTR_RE.findall(match.group(1)):
+                attrs[name] = dq or sq
+        text = ''.join(f' {n}="{escape(v, quote=True)}"' for n, v in attrs.items())
+        return kept, text
 
     _FENCE_RE = re.compile(r'^ {0,3}(`{3,}|~{3,})')
 
