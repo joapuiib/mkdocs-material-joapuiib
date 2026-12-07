@@ -112,3 +112,27 @@ await interactive('gh auth login', [0, 'n', 0, '']);
 assert.ok(!shell.fs.isFile('/home/alumne/.gitconfig'));
 // ssh-keygen: sobreescriu, i les frases de pas han de coincidir.
 await interactive('ssh-keygen', ['', 'y', 'a', 'b', 'c', 'c']);
+
+// Clau RSA: es guarda en id_rsa i també dona accés.
+shell.io = { write, error: write, clear: () => {} };
+shell.fs = new MemFS();
+shell.fs.mkdirSync('/home/alumne', true);
+await run('ssh-keygen -t rsa -b 4096 -C a@a', 0, /id_rsa\.pub/);
+await run('cat ~/.ssh/id_rsa.pub', 0, /^ssh-rsa .* a@a$/m);
+await run('gh auth login');
+await run('gh ssh-key add ~/.ssh/id_rsa.pub', 0, /added to your account/);
+await run('gh ssh-key add ~/.ssh/id_rsa.pub', 0, /already exists/);
+await run('ssh -T git@github.com', 1, /Hi alumne!/);
+await run('ssh-keygen -t dsa', 1, /unknown key type/);
+
+// Amb el protocol SSH, `gh repo create --clone` clona amb la URL SSH.
+await run('gh auth login -p ssh');
+await run('gh repo create c --public --clone');
+await run('cd c && git remote get-url origin', 0, /^git@github\.com:alumne\/c\.git$/m);
+
+// Inici de sessió amb un testimoni: buit falla i no canvia res.
+await run('gh auth logout');
+await interactive('gh auth login', [0, 'y', 1, ''], 1);
+await interactive('gh auth status', [], 1);
+await interactive('gh auth login', [0, 'y', 1, 'gho_prova']);
+await interactive('gh auth status', []);
