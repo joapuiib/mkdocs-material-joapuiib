@@ -59,17 +59,21 @@
 .landing-hero::before {
     content: "";
     position: absolute;
-    inset: -1.5rem -25% auto -25%;
+    /* Stay inside the content column so the blob never bleeds over the
+       navigation or TOC sidebars; mask fades the edges softly. */
+    inset: -1.5rem 0 auto 0;
     height: 120%;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
     z-index: -1;
     background:
         radial-gradient(
-            ellipse 50% 60% at 30% 30%,
+            ellipse 45% 60% at 18% 30%,
             var(--md-primary-fg-color) 0%,
             transparent 65%
         ),
         radial-gradient(
-            ellipse 45% 55% at 75% 65%,
+            ellipse 40% 55% at 85% 70%,
             var(--md-primary-fg-color) 0%,
             transparent 65%
         );
