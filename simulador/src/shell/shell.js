@@ -4,6 +4,7 @@ import { parse, globToRegExp } from './parse.js';
 import { normalize, dirname, basename } from '../memfs.js';
 import { gitMain } from '../git/main.js';
 import { gh } from './gh.js';
+import { ssh, sshKeygen } from './ssh.js';
 import { ansi } from '../util/ansi.js';
 import { tgz } from '../util/tar.js';
 
@@ -30,6 +31,8 @@ const HELP = `Ordres disponibles en el simulador:
   ${ansi.bold('Git')}
     git help  ${ansi.dim("(mostra les ordres de Git que admet el simulador)")}
   ${ansi.bold('GitHub (simulat)')}
+    gh auth login [--git-protocol ssh], gh auth status, gh auth setup-git, gh auth logout
+    ssh-keygen -t ed25519 -C <correu>, gh ssh-key add ~/.ssh/id_ed25519.pub, ssh -T git@github.com
     gh repo create <nom> --public, gh repo list, gh repo view <nom>, gh repo delete <nom> --yes
     ${ansi.dim('URL: https://github.com/alumne/<nom>.git o git@github.com:alumne/<nom>.git')}
 
@@ -303,6 +306,8 @@ export class Shell {
     if (builtin) return builtin.call(this, args, io);
     if (name === 'git') return gitMain(this, args, io);
     if (name === 'gh') return gh(this, args, io);
+    if (name === 'ssh') return ssh(this, args, io);
+    if (name === 'ssh-keygen') return sshKeygen(this, args, io);
     io.error(`bash: ${name}: command not found\n`);
     return 127;
   }
@@ -849,4 +854,4 @@ function headTail(cmd, args, io) {
 BUILTINS.sh = BUILTINS.bash;
 BUILTINS['.'] = BUILTINS.source;
 
-export const COMMAND_NAMES = [...Object.keys(BUILTINS), 'git', 'gh'];
+export const COMMAND_NAMES = [...Object.keys(BUILTINS), 'git', 'gh', 'ssh', 'ssh-keygen'];

@@ -8,6 +8,7 @@
 import * as git from 'isomorphic-git';
 import { GitError } from './repo.js';
 import { parseOpts } from './args.js';
+import { authError } from './auth.js';
 import { ansi } from '../util/ansi.js';
 
 export const GITHUB_HOST = 'github.com';
@@ -44,9 +45,13 @@ export function parseUrl(shell, url, cwd) {
 }
 
 // Obri el repositori remot. Si no existeix, llança l'error que donaria Git.
-export function openRemote(shell, url, cwd) {
+export function openRemote(shell, url, cwd, { auth = false } = {}) {
   const info = parseUrl(shell, url, cwd);
   const fs = shell.fs;
+  if (info.github) {
+    const error = authError(shell, info, auth);
+    if (error) throw new GitError(error);
+  }
   const exists = fs.isFile(`${info.gitdir}/HEAD`) && fs.isDir(`${info.gitdir}/objects`);
   if (!exists) {
     if (info.github && info.ssh) throw new GitError(REPO_NOT_FOUND_SSH);
@@ -525,7 +530,7 @@ upstream, see 'push.autoSetupRemote' in 'git help config'.
   }
   const isNamed = names.includes(remoteName);
   const url = isNamed ? repo.localConfig.get(`remote.${remoteName}.pushurl`) || remoteUrl(repo, remoteName) : remoteName;
-  const remote = openRemote(shell, url, ctx.cwd);
+  const remote = openRemote(shell, url, ctx.cwd, { auth: true });
 
   // Referències a publicar: { src, oid, dst, force, del }
   const specs = [];

@@ -2,6 +2,7 @@ git config --global user.name "A"
 git config --global user.email a@a
 git config --global init.defaultBranch main
 ## Clon d'un repositori buit i primer push
+gh auth login --git-protocol ssh
 gh repo create buit --public
 git clone git@github.com:alumne/buit.git
 cd buit
@@ -11,6 +12,7 @@ git push
 git status -sb
 cd ..
 ## pull --rebase i configuració
+gh auth login
 gh repo create r --private
 git clone -q https://github.com/alumne/r.git r1
 git clone -q https://github.com/alumne/r.git r2

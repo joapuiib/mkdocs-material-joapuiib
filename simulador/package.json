@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Simulador de Git per als blocs /// git-terminal i quiz-git del tema",
   "scripts": {
-    "test": "node test/pager.mjs > /dev/null && node test/run.mjs test/merge-ff.sh > /dev/null && node test/graph.mjs test/branques.sh bloc2_exercici > /dev/null && node test/graph.mjs test/remots.sh bloc3_exercici_clone > /dev/null && node test/run.mjs test/avancat-extra.sh > /dev/null && node test/run.mjs test/introduccio.sh > /dev/null && node test/run.mjs test/estrategies.sh > /dev/null && node test/run.mjs test/branques.sh > /dev/null && node test/run.mjs test/remots.sh > /dev/null && node test/run.mjs test/remots-extra.sh > /dev/null && node test/run.mjs test/revert.sh > /dev/null && node test/checks.mjs test/branques.sh test/fixtures/branques.md > /dev/null && node test/checkpoints.mjs test/branques.sh test/fixtures/branques.md > /dev/null",
+    "test": "node test/pager.mjs > /dev/null && node test/auth.mjs && node test/run.mjs test/merge-ff.sh > /dev/null && node test/graph.mjs test/branques.sh bloc2_exercici > /dev/null && node test/graph.mjs test/remots.sh bloc3_exercici_clone > /dev/null && node test/run.mjs test/avancat-extra.sh > /dev/null && node test/run.mjs test/introduccio.sh > /dev/null && node test/run.mjs test/estrategies.sh > /dev/null && node test/run.mjs test/branques.sh > /dev/null && node test/run.mjs test/remots.sh > /dev/null && node test/run.mjs test/remots-extra.sh > /dev/null && node test/run.mjs test/revert.sh > /dev/null && node test/checks.mjs test/branques.sh test/fixtures/branques.md > /dev/null && node test/checkpoints.mjs test/branques.sh test/fixtures/branques.md > /dev/null",
     "build": "node build.mjs",
     "watch": "node build.mjs --watch"
   },

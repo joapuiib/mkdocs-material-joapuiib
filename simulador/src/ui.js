@@ -1,7 +1,7 @@
 // Interfície del simulador: terminal, editor, panell i passos de l'exercici.
 
 import { MemFS, normalize, dirname, basename } from './memfs.js';
-import { Shell, COMMAND_NAMES, HOME } from './shell/shell.js';
+import { Shell, COMMAND_NAMES, HOME, USER } from './shell/shell.js';
 import { GIT_COMMANDS, gitCommandOptions } from './git/main.js';
 import { ConfigFile, formatKey } from './git/config.js';
 import { ansiToHtml, ansi } from './util/ansi.js';
@@ -10,6 +10,7 @@ import { GraphView } from './graph-view.js';
 import { Pager } from './pager.js';
 import { GITHUB_ROOT } from './git/remote.js';
 import { tgz } from './util/tar.js';
+import { authPaths } from './git/auth.js';
 import { confetti } from './confetti.js';
 import { installTooltips } from './tooltip.js';
 import { Checkpoints } from './checkpoints.js';
@@ -17,6 +18,9 @@ import { Checkpoints } from './checkpoints.js';
 const STORE = 'gitsim:v1';
 const GITCONFIG_KEY = 'gitconfig';
 const GITCONFIG = `${HOME}/.gitconfig`;
+const AUTH_KEY = 'auth';
+const { hosts, registered, keys } = authPaths(HOME, USER);
+const AUTH_FILES = [hosts, registered, ...keys.flatMap((k) => [k, `${k}.pub`])];
 // Autocompletat de git config: claus que llig el simulador.
 const CONFIG_KEYS = [
   'user.name', 'user.email', 'init.defaultBranch', 'core.editor', 'core.pager',
@@ -401,7 +405,71 @@ class Terminal {
     this.input.focus({ preventScroll: true });
   }
 
+  // ---- Preguntes d'una ordre interactiva ----
+
+  // Pregunta un text. Torna la resposta, o null amb Ctrl+C. `secret`: no es mostra.
+  ask(question, { secret = false } = {}) {
+    return this.startAsking({ question, secret });
+  }
+
+  // Menú que es recorre amb les fletxes. Torna l'índex triat, o null amb Ctrl+C.
+  select(question, options) {
+    const node = el('span');
+    this.output.append(node);
+    return this.startAsking({ question, options, node, index: 0 });
+  }
+
+  startAsking(asking) {
+    return new Promise((resolve) => {
+      this.asking = { ...asking, resolve };
+      this.input.value = '';
+      this.input.readOnly = !!asking.options;
+      this.input.classList.toggle('gs-term__input--hidden', !!(asking.secret || asking.options));
+      this.prompt.innerHTML = asking.options ? '' : ansiToHtml(asking.question);
+      this.line.style.visibility = '';
+      if (asking.options) this.renderMenu();
+      this.autosize();
+      this.scroll();
+      this.focus();
+    });
+  }
+
+  renderMenu() {
+    const { question, options, index, node } = this.asking;
+    const lines = options.map((o, i) => (i === index ? ansi.blue(`> ${o}`) : `  ${o}`));
+    node.innerHTML = ansiToHtml(`? ${question}  ${ansi.dim('[fletxes i Retorn]')}\n${lines.join('\n')}\n`);
+    this.scroll();
+  }
+
+  onAskKey(e) {
+    const a = this.asking;
+    const cancel = e.ctrlKey && (e.key === 'd' || (e.key === 'c' && !this.hasSelection() && this.input.selectionStart === this.input.selectionEnd));
+    if (a.options && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      a.index = (a.index + (e.key === 'ArrowUp' ? -1 : 1) + a.options.length) % a.options.length;
+      this.renderMenu();
+      return;
+    }
+    if (e.key !== 'Enter' && !cancel) {
+      if (['Tab', 'ArrowUp', 'ArrowDown'].includes(e.key) || (e.ctrlKey && ['l', 'r'].includes(e.key))) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    const { value } = this.input;
+    this.asking = null;
+    this.input.value = '';
+    this.input.readOnly = false;
+    this.input.classList.remove('gs-term__input--hidden');
+    this.line.style.visibility = 'hidden';
+    if (a.options) {
+      a.node.remove();
+      this.write(`? ${a.question} ${cancel ? '^C' : ansi.blue(a.options[a.index])}\n`);
+    } else this.write(`${a.question}${a.secret ? '' : value}${cancel ? '^C' : ''}\n`);
+    a.resolve(cancel ? null : a.options ? a.index : value);
+  }
+
   async onKey(e) {
+    if (this.asking) return this.onAskKey(e);
     if (this.busy) { e.preventDefault(); return; }
     if (this.search && this.onSearchKey(e)) return;
     if (e.key === 'r' && e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -755,7 +823,28 @@ export class Simulator {
 
   // ~/.gitconfig és el mateix en totes les terminals (pàgines i blocs en línia): es guarda a
   // part i es copia en el sistema de fitxers de cada terminal abans de cada ordre.
+  // La sessió de gh i les claus SSH també són comunes: només cal configurar-les una vegada.
+  syncAuthIn() {
+    const shared = load(AUTH_KEY, null);
+    if (shared === null || JSON.stringify(shared) === this.authSeen) return;
+    for (const path of AUTH_FILES) {
+      if (typeof shared[path] === 'string') {
+        this.fs.mkdirSync(dirname(path), true);
+        this.fs.writeFileSync(path, shared[path]);
+      } else if (this.fs.isFile(path)) this.fs.unlinkSync(path);
+    }
+    this.authSeen = JSON.stringify(shared);
+  }
+
+  syncAuthOut() {
+    const current = Object.fromEntries(AUTH_FILES.map((p) => [p, this.fs.isFile(p) ? this.fs.readFileSync(p, 'utf8') : null]));
+    if (JSON.stringify(current) === this.authSeen) return;
+    save(AUTH_KEY, current);
+    this.authSeen = JSON.stringify(current);
+  }
+
   syncConfigIn() {
+    this.syncAuthIn();
     const shared = load(GITCONFIG_KEY, null);
     if (shared === null || shared === this.configSeen) return;
     this.fs.mkdirSync(HOME, true);
@@ -766,6 +855,7 @@ export class Simulator {
   // Només es guarda si l'ha canviat aquesta terminal: una terminal amb una còpia antiga
   // no sobreescriu els canvis d'una altra.
   syncConfigOut() {
+    this.syncAuthOut();
     const current = this.fs.isFile(GITCONFIG) ? this.fs.readFileSync(GITCONFIG, 'utf8') : null;
     if (current === this.configSeen) return;
     save(GITCONFIG_KEY, current);
@@ -775,6 +865,7 @@ export class Simulator {
   // Configuració inicial: els àlies lg i lga que s'expliquen en els apunts.
   seedConfig() {
     this.configSeen = undefined;
+    this.authSeen = undefined;
     this.syncConfigIn();
     if (this.configSeen !== undefined) return;
     const path = GITCONFIG;
@@ -813,6 +904,8 @@ export class Simulator {
       editor: (path, content, opts) => this.editor.open(path, content, opts),
       download: saveFile,
       pager: (text, opts) => tab.term.page(text, opts),
+      prompt: (question, opts) => tab.term.ask(question, opts),
+      select: (question, options) => tab.term.select(question, options),
       exit: () => this.closeTab(tab),
     };
     tab.shell = new Shell({ fs: this.fs, io, history: this.history });
@@ -848,7 +941,7 @@ export class Simulator {
 
   // Amb l'editor o el paginador oberts, les tecles són seues: no es canvia de pestanya.
   modalOpen() {
-    return !this.editor.root.hidden || (!!this.active && !this.active.term.pager.root.hidden);
+    return !this.editor.root.hidden || (!!this.active && (!!this.active.term.asking || !this.active.term.pager.root.hidden));
   }
 
   activate(tab, focus = true) {
