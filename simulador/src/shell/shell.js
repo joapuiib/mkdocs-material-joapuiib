@@ -30,7 +30,7 @@ const HELP = `Ordres disponibles en el simulador:
   ${ansi.bold('Git')}
     git help  ${ansi.dim("(mostra les ordres de Git que admet el simulador)")}
   ${ansi.bold('GitHub (simulat)')}
-    gh repo create <nom>, gh repo list, gh repo view <nom>, gh repo delete <nom> --yes
+    gh repo create <nom> --public, gh repo list, gh repo view <nom>, gh repo delete <nom> --yes
     ${ansi.dim('URL: https://github.com/alumne/<nom>.git o git@github.com:alumne/<nom>.git')}
 
 Es poden encadenar ordres amb ${ansi.bold('&&')}, ${ansi.bold('||')} i ${ansi.bold(';')}, i redirigir l'eixida amb ${ansi.bold('>')} i ${ansi.bold('>>')}.

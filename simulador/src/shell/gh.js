@@ -13,7 +13,7 @@ USAGE
   gh repo <command> [flags]
 
 COMMANDS
-  repo create <nom>     Crea un repositori buit en el GitHub del simulador
+  repo create <nom>     Crea un repositori buit (cal --public o --private)
   repo list             Llista els teus repositoris
   repo view [<nom>]     Mostra els fitxers i les branques d'un repositori
   repo delete <nom>     Elimina un repositori (cal --yes)
@@ -47,6 +47,10 @@ export async function gh(shell, args, io) {
     case 'create': {
       if (!pos[0]) {
         io.error('error: cal indicar el nom del repositori. Exemple: gh repo create bloc3_exercici --public\n');
+        return 1;
+      }
+      if (!flags.includes('--public') && !flags.includes('--private')) {
+        io.error('`--public` or `--private` required when not running interactively\n');
         return 1;
       }
       const r = split(user, pos[0]);
