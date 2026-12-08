@@ -3,6 +3,7 @@ git config --global user.email joan@example.com
 git config --global alias.lg "log --graph --abbrev-commit --decorate --format=format:'%h - %s - %an%d'"
 git config --global alias.lga '!git lg --all'
 ## Creació del repositori remot
+gh auth login
 gh repo create bloc3_exercici --public
 gh repo view bloc3_exercici
 ## Creació del repositori local

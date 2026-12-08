@@ -286,6 +286,38 @@ La terminal inclou una _shell_ mínima i una implementació de Git sobre
 - __Descàrrega__: el botó de descàrrega genera un `.tgz` amb el repositori i un fitxer
     `<repo>-historial.txt` amb les ordres executades i els passos completats.
 
+## Autenticació amb GitHub
+
+Com en el GitHub real, abans de publicar canvis cal configurar l'accés. La configuració
+es manté en totes les terminals del lloc.
+
+| Ordre                                  | Efecte                                                               |
+|----------------------------------------|----------------------------------------------------------------------|
+| `gh auth login`                        | Inicia sessió i configura les URL __HTTPS__                          |
+| `gh auth login --git-protocol ssh`     | Inicia sessió, crea una clau __SSH__ si cal i la registra en GitHub  |
+| `gh auth setup-git`                    | Fa que Git use la sessió de `gh` amb les URL HTTPS                   |
+| `gh auth status`                       | Mostra la sessió activa                                              |
+| `gh auth logout`                       | Tanca la sessió. Les claus SSH registrades continuen funcionant      |
+| `ssh-keygen -t ed25519 -C <correu>`    | Crea una parella de claus en `~/.ssh`                                |
+| `gh ssh-key add ~/.ssh/id_ed25519.pub` | Registra la clau pública en GitHub (cal haver iniciat sessió)        |
+| `ssh -T git@github.com`                | Comprova l'accés per SSH                                             |
+
+`gh auth login` i `ssh-keygen` són interactius, com els reals: els menús es recorren amb les
+fletxes i es confirmen amb ++enter++, i ++ctrl+c++ cancel·la. Les claus són simulades.
+
+Només queda configurat el protocol de l'últim `gh auth login`: després d'iniciar sessió amb SSH,
+publicar en un remot amb URL HTTPS falla, i a l'inrevés. Per canviar-ho, cal tornar a iniciar sessió o
+canviar la URL amb `git remote set-url`.
+
+Sense l'accés configurat:
+
+- `git push` falla amb les URL de GitHub.
+- `git clone`, `git fetch` i `git pull` d'un repositori públic funcionen amb HTTPS, però no amb
+    SSH. En un repositori privat fallen amb totes dues.
+- Les ordres `gh repo` demanen iniciar sessió.
+
+Els remots locals (una ruta a un altre repositori) no necessiten autenticació.
+
 ## Ús en un examen
 
 Dins d'un bloc [`/// exam`](exam.md), la pregunta `quiz-git` mostra una terminal en línia.

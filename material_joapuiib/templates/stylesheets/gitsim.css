@@ -400,6 +400,10 @@ body.gs-hide-toc .md-sidebar--secondary {
   caret-color: var(--md-primary-fg-color);
 }
 
+.gs-term__input--hidden {
+  color: transparent;
+}
+
 .gs-term .gs-b { font-weight: 700; }
 .gs-term .gs-dim { opacity: 0.65; }
 .gs-term .gs-i { font-style: italic; }
