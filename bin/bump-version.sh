@@ -2,20 +2,22 @@
 # Bump the project version, commit, and tag it.
 #
 # Usage: bin/bump-version.sh [major|minor|patch] [-p|--push] [-r|--release] [-f|--force] [-n|--new-commit]
-#                            [--prompt TEXT] [--dry]
-#        bin/bump-version.sh release [VERSION] [--prompt TEXT] [--dry]
+#                            [--writer claude|opencode] [--prompt TEXT] [--dry]
+#        bin/bump-version.sh release [VERSION] [--writer claude|opencode] [--prompt TEXT] [--dry]
 #
 # After pushing, it offers to create a GitHub release whose notes are written
-# by Claude Code (`claude -p`) from the commits since the previous tag. The
-# notes are shown for review before publishing. Pass -r/--release to skip the
-# "create release?" question. Pass --prompt TEXT to give Claude extra
-# instructions for the notes (e.g. what to emphasise or how to word a change).
-# Without it, the release questions also offer [p]rompt to type them.
+# by an AI CLI from the commits since the previous tag: Claude Code
+# (`claude -p`, the default) or OpenCode (`opencode run`). Pick one with
+# --writer claude|opencode. The notes are shown for review before publishing.
+# Pass -r/--release to skip the "create release?" question. Pass --prompt TEXT
+# to give the writer extra instructions for the notes (e.g. what to emphasise
+# or how to word a change). Without it, the release questions also offer
+# [p]rompt to type them.
 #
 # --dry shows the plan and, after asking (or directly with -r), previews the
-# release notes Claude would write for HEAD, without changing or publishing
-# anything. `release [VERSION] --dry` previews the notes for an existing tag.
-# Requires the `claude` and `gh` CLIs.
+# release notes the writer would produce for HEAD, without changing or
+# publishing anything. `release [VERSION] --dry` previews the notes for an
+# existing tag. Requires the selected writer's CLI and `gh`.
 #
 # `release [VERSION]` skips the bump and only writes the release for an
 # existing tag (default: the current version). If the release already exists,
@@ -71,7 +73,7 @@ confirm() {
 }
 
 # confirm_prompt <question>: like confirm, but when no --prompt was given it
-# also offers [p]rompt, which asks for extra instructions for Claude and
+# also offers [p]rompt, which asks for extra instructions for the writer and
 # stores them in EXTRA_PROMPT before answering yes.
 confirm_prompt() {
     [[ -z "$EXTRA_PROMPT" ]] || { confirm "$1"; return; }
@@ -80,7 +82,7 @@ confirm_prompt() {
     case "$reply" in
         [yY]|[yY][eE][sS]) return 0 ;;
         [pP]|[pP][rR][oO][mM][pP][tT])
-            read -r -p "${BOLD}?${RESET} Instructions for Claude: " EXTRA_PROMPT
+            read -r -p "${BOLD}?${RESET} Instructions for the writer: " EXTRA_PROMPT
             ;;
         *) return 1 ;;
     esac
@@ -99,6 +101,23 @@ spin() {
         printf '\r\e[K'
     fi
     wait "$pid"
+}
+
+# run_quiet <message> <command...>: runs the command with its output hidden
+# behind a spinner, showing the captured output only if it fails.
+run_quiet() {
+    local msg="$1" out pid status=0
+    shift
+    out="$(mktemp)"
+    "$@" >"$out" 2>&1 &
+    pid=$!
+    spin "$pid" "$msg" || status=$?
+    if [ "$status" -ne 0 ]; then
+        sed 's/^/  /' "$out" >&2
+        rm -f "$out"
+        return "$status"
+    fi
+    rm -f "$out"
 }
 
 # render_md <file>: prints Markdown with terminal styling. Uses glow when
@@ -173,7 +192,7 @@ Usage: $(basename "$0") <major|minor|patch> [options]
        $(basename "$0") release [VERSION]
 
 Bump the version in material_joapuiib/__init__.py, commit, tag, push and
-publish a GitHub release with notes written by Claude.
+publish a GitHub release with notes written by an AI CLI (Claude or OpenCode).
 
 Commands:
   major|minor|patch   Part of the version to bump
@@ -185,7 +204,9 @@ Options:
   -r, --release       Create the GitHub release without asking
   -f, --force         Skip the confirmation before bumping
   -n, --new-commit    Always create a separate commit instead of amending HEAD
-      --prompt TEXT   Extra instructions for Claude when writing the notes
+      --writer NAME   CLI that writes the release notes: claude (default) or
+                      opencode
+      --prompt TEXT   Extra instructions for the writer when writing the notes
       --dry           Show the plan and preview the release notes, without changes
   -h, --help          Show this help
 USAGE
@@ -205,6 +226,7 @@ NEW_COMMIT=""
 RELEASE_ONLY=""
 RELEASE_VERSION=""
 EXTRA_PROMPT=""
+WRITER="claude"
 
 while [ $# -gt 0 ]; do
     arg="$1"
@@ -225,6 +247,22 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         --prompt=*)      EXTRA_PROMPT="${arg#--prompt=}" ;;
+        --writer)
+            [ $# -ge 2 ] && [ -n "$2" ] || usage_error "--writer needs 'claude' or 'opencode'."
+            WRITER="$2"
+            case "$WRITER" in
+                claude|opencode) ;;
+                *) usage_error "--writer must be 'claude' or 'opencode'." ;;
+            esac
+            shift
+            ;;
+        --writer=*)
+            WRITER="${arg#--writer=}"
+            case "$WRITER" in
+                claude|opencode) ;;
+                *) usage_error "--writer must be 'claude' or 'opencode'." ;;
+            esac
+            ;;
         --dry)           DRY="yes" ;;
         -h|--help)       usage; exit 0 ;;
         *)               usage_error "Unknown argument '$arg'." ;;
@@ -234,15 +272,29 @@ done
 
 cd "$REPO_ROOT"
 
+if [[ "$WRITER" == "opencode" ]]; then
+    WRITER_NAME="OpenCode"
+else
+    WRITER_NAME="Claude"
+fi
+
 current_version() { grep -oP "(?<=__version__ = ')[^']+" "$VERSION_FILE"; }
 
 # ---------------------------------------------------------------------------
 # GitHub release
 # ---------------------------------------------------------------------------
 create_release() {
-    if ! command -v claude >/dev/null || { [[ -z "$DRY" ]] && ! command -v gh >/dev/null; }; then
-        skip "Skipped release: the 'claude' and 'gh' CLIs are required."
-        record "${YELLOW}-${RESET}" "Release" "skipped (claude or gh missing)"
+    local missing=() need
+    command -v "$WRITER" >/dev/null || missing+=("$WRITER")
+    [[ -n "$DRY" ]] || command -v gh >/dev/null || missing+=("gh")
+    if [ ${#missing[@]} -gt 0 ]; then
+        if [ ${#missing[@]} -eq 1 ]; then
+            need="the '${missing[0]}' CLI"
+        else
+            need="the '${missing[0]}' and '${missing[1]}' CLIs"
+        fi
+        skip "Skipped release: $need is required."
+        record "${YELLOW}-${RESET}" "Release" "skipped ($need missing)"
         return
     fi
 
@@ -257,7 +309,7 @@ create_release() {
     fi
 
     # In a dry bump the tag does not exist yet, so the notes cover HEAD.
-    local ref="$TAG" prev_tag range notes_file highlights_file err_file prompt
+    local ref="$TAG" prev_tag range notes_file highlights_file err_file payload_file prompt
     if [[ -n "$DRY" && -z "$RELEASE_ONLY" ]]; then
         ref="HEAD"
         prev_tag="$PREV_TAG"
@@ -271,7 +323,7 @@ create_release() {
 
     prompt="Write the highlights of the GitHub release notes for $TAG of mkdocs-material-joapuiib, \
 a custom MkDocs Material theme (plugins, Markdown extensions and styles) for course notes written in Valencian. \
-The commits${prev_tag:+ since $prev_tag}, the changed files and the diff of the documentation are provided on stdin. \
+The commits${prev_tag:+ since $prev_tag}, the changed files and the diff of the documentation are provided as input. \
 Output only a Markdown bullet list, with no preamble, no title and no headings. \
 Write one bullet per user-facing change, merging related commits: start it with a short bold summary, \
 then ' — ' and one or two sentences on what changed for the theme's users. \
@@ -286,6 +338,7 @@ Additional instructions from the maintainer, which take precedence over the ones
 $EXTRA_PROMPT"
     fi
 
+    payload_file="$(mktemp)"
     {
         echo "Commits:"
         git log --no-merges --format='- %s%n%b' "$range"
@@ -295,8 +348,17 @@ $EXTRA_PROMPT"
             echo "Documentation diff:"
             git diff "$prev_tag" "$ref" -- docs README.md
         fi
-    } | claude -p "$prompt" --tools "" > "$highlights_file" 2> "$err_file" &
-    spin $! "Writing release notes for $TAG${prev_tag:+ (since $prev_tag)} with Claude..." || true
+    } > "$payload_file"
+
+    if [[ "$WRITER" == "opencode" ]]; then
+        opencode run --archived --agent plan --file "$payload_file" "$prompt" \
+            > "$highlights_file" 2> "$err_file" &
+    else
+        claude -p "$prompt" --tools "" < "$payload_file" \
+            > "$highlights_file" 2> "$err_file" &
+    fi
+    spin $! "Writing release notes for $TAG${prev_tag:+ (since $prev_tag)} with $WRITER_NAME..." || true
+    rm -f "$payload_file"
 
     if [[ ! -s "$highlights_file" ]]; then
         err "Could not generate release notes."
@@ -377,6 +439,7 @@ if [[ -n "$RELEASE_ONLY" ]]; then
     TAG="v$RELEASE_VERSION"
     git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || die "Tag $TAG does not exist."
     banner "Release $TAG"
+    row "Writer" "$WRITER_NAME"
     [[ -z "$EXTRA_PROMPT" ]] || row "Prompt" "$EXTRA_PROMPT"
     create_release
     summary
@@ -433,7 +496,7 @@ echo
 
 if [[ -n "$DRY" ]]; then
     if [[ -z "$RELEASE" ]]; then
-        confirm_prompt "Preview the release notes written by Claude?" && RELEASE="yes"
+        confirm_prompt "Preview the release notes written by $WRITER_NAME?" && RELEASE="yes"
     fi
     [[ -z "$RELEASE" ]] || create_release
     skip "Dry run: no changes made."
@@ -479,8 +542,8 @@ else
 fi
 
 if [[ "$PUSH" == "yes" ]]; then
-    "${PUSH_MAIN[@]}"
-    git push origin "$TAG"
+    run_quiet "Pushing main..." "${PUSH_MAIN[@]}" || die "Could not push main to origin."
+    run_quiet "Pushing $TAG..." git push origin "$TAG" || die "Could not push $TAG to origin."
     ok "Pushed main and $TAG."
     record "${GREEN}✔${RESET}" "Push" "main and $TAG"
 else
@@ -494,8 +557,9 @@ fi
 # Release
 # ---------------------------------------------------------------------------
 banner "Release"
+row "Writer" "$WRITER_NAME"
 if [[ -z "$RELEASE" ]]; then
-    confirm_prompt "Create GitHub release with notes written by Claude?" && RELEASE="yes"
+    confirm_prompt "Create GitHub release with notes written by $WRITER_NAME?" && RELEASE="yes"
 fi
 
 if [[ -n "$RELEASE" ]]; then
