@@ -2,13 +2,13 @@ from material_joapuiib.plugins.slides import SlidesPlugin
 
 
 def notes(slides):
-    return [[notes for _, notes in vertical] for vertical in slides]
+    return [[slide[1] for slide in vertical] for vertical in slides]
 
 
 def test_next_notes_follow_linear_order():
     slides = [
-        [["s1", "<p>a</p>"]],
-        [["s2", "<p>b</p>"], ["s3", "<p>c</p>"]],
+        [["s1", "<p>a</p>", {}]],
+        [["s2", "<p>b</p>", {}], ["s3", "<p>c</p>", {}]],
     ]
 
     SlidesPlugin._append_next_notes(slides)
@@ -22,7 +22,7 @@ def test_next_notes_follow_linear_order():
 
 
 def test_next_notes_use_own_notes_only():
-    slides = [[["s1", "<p>a</p>"], ["s2", "<p>b</p>"], ["s3", "<p>c</p>"]]]
+    slides = [[["s1", "<p>a</p>", {}], ["s2", "<p>b</p>", {}], ["s3", "<p>c</p>", {}]]]
 
     SlidesPlugin._append_next_notes(slides)
 
@@ -30,7 +30,7 @@ def test_next_notes_use_own_notes_only():
 
 
 def test_next_notes_without_notes():
-    slides = [[["s1", None], ["s2", "<p>b</p>"], ["s3", None]]]
+    slides = [[["s1", None, {}], ["s2", "<p>b</p>", {}], ["s3", None, {}]]]
 
     SlidesPlugin._append_next_notes(slides)
 

@@ -89,7 +89,7 @@ class SlidesPlugin(BasePlugin):
         page's stylesheets.
         """
         flat = [slide for vertical in slides for slide in vertical]
-        own_notes = [notes for _, notes in flat]
+        own_notes = [slide[1] for slide in flat]
         for slide, next_notes in zip(flat, own_notes[1:]):
             if next_notes is None:
                 continue
