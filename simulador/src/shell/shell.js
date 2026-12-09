@@ -79,7 +79,10 @@ export class Shell {
       let label = head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7) + '...';
       if (this.fs.exists(`${repo}/.git/rebase-merge`)) {
         const name = this.fs.readFileSync(`${repo}/.git/rebase-merge/head-name`, 'utf8').trim().replace('refs/heads/', '');
-        label = `${name}|REBASE`;
+        // Com git-prompt: `|REBASE <commit actual>/<total>`. L'actual ja s'ha tret de la llista pendent.
+        const end = parseInt(this.fs.readFileSync(`${repo}/.git/rebase-merge/end`, 'utf8'), 10);
+        const todo = JSON.parse(this.fs.readFileSync(`${repo}/.git/rebase-merge/todo`, 'utf8'));
+        label = Number.isInteger(end) ? `${name}|REBASE ${end - todo.length}/${end}` : `${name}|REBASE`;
       } else if (this.fs.exists(`${repo}/.git/MERGE_HEAD`)) {
         label += '|MERGING';
       }

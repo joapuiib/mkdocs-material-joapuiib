@@ -638,6 +638,7 @@ function saveRebaseState(repo, s) {
   repo.writeGitFile(`${RB}/onto`, s.onto + '\n');
   repo.writeGitFile(`${RB}/orig-head`, s.origHead + '\n');
   repo.writeGitFile(`${RB}/todo`, JSON.stringify(s.todo));
+  repo.writeGitFile(`${RB}/end`, String(s.total) + '\n');
   if (s.current) repo.writeGitFile(`${RB}/stopped-sha`, s.current + '\n');
   else repo.removeGitFile(`${RB}/stopped-sha`);
 }
@@ -847,7 +848,7 @@ If you wish to set tracking information for this branch you can do so with:
     return 0;
   }
 
-  const s = { headName, onto, origHead: headOid, todo: order, current: null };
+  const s = { headName, onto, origHead: headOid, todo: order, total: order.length, current: null };
   // Separa HEAD sobre la nova base
   await repo.checkoutTree(await repo.commitTreeMap(headOid), await repo.commitTreeMap(onto), { action: 'rebase' });
   repo.setHeadDetached(onto);
