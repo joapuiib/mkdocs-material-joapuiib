@@ -1,0 +1,205 @@
+/* Bloc amb etiqueta: targeta amb una columna esquerra per a l'etiqueta. */
+
+:root > * {
+  --md-label-card-color: var(--md-primary-fg-color);
+  --md-label-card-soft: color-mix(in srgb, var(--md-label-card-color) 7%, transparent);
+  --md-label-card-bg: var(--md-default-bg-color);
+}
+
+:nth-child(1 of .label-card) {
+  counter-reset: label-card;
+}
+
+.md-typeset .label-card {
+  --md-label-card-color: var(--md-primary-fg-color);
+  --md-label-card-soft: color-mix(in srgb, var(--md-label-card-color) 7%, transparent);
+
+  position: relative;
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem 0.8rem 6.5rem;
+  overflow: hidden;
+  background: var(--md-label-card-bg);
+  border: 0;
+  border-radius: 0.6rem;
+  box-shadow: var(--md-shadow-z2);
+}
+
+.md-typeset .label-card > :first-child {
+  margin-top: 0;
+}
+
+.md-typeset .label-card > :last-child {
+  margin-bottom: 0;
+}
+
+/* Etiqueta: el text de data-label o, si no n'hi ha, «Part N» */
+.md-typeset .label-card::before {
+  content: "Part " counter(label-card);
+  counter-increment: label-card;
+  position: absolute;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  width: 5.5rem;
+  padding: 1rem 0.8rem;
+  background: var(--md-label-card-soft);
+  color: var(--md-label-card-color);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.md-typeset .label-card[data-label]::before {
+  content: attr(data-label);
+  counter-increment: none;
+}
+
+/* Variants de color */
+.md-typeset .label-card.success { --md-label-card-color: #4cae4f; }
+.md-typeset .label-card.info    { --md-label-card-color: #02a6f2; }
+.md-typeset .label-card.error   { --md-label-card-color: #ef5552; }
+
+/* Variant ressaltada: barra arrodonida a l'esquerra */
+.md-typeset .label-card.accent {
+  padding-left: 6.35rem;
+  border-left: 0.15rem solid var(--md-label-card-color);
+}
+
+.md-typeset .label-card.accent::before {
+  width: 5.35rem;
+  padding-left: 0.65rem;
+}
+
+/* Enllaços a recursos: fila amb la icona en una mosaic */
+.md-typeset .label-card > p:has(> a:first-child > .twemoji:first-child) {
+  position: relative;
+  margin: 0.1rem -0.5rem;
+  padding: 0.45rem 0.5rem 0.45rem 2.6rem;
+  border-radius: 0.4rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .label-card > p:has(> a:first-child > .twemoji:first-child) > a:first-child {
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+}
+
+.md-typeset .label-card > p > a:first-child > .twemoji:first-child {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: color-mix(in srgb, var(--md-label-card-color) 12%, transparent);
+  border-radius: 0.35rem;
+  color: var(--md-label-card-color);
+}
+
+/* Tota la fila és clicable */
+.md-typeset .label-card > p > a:first-child:has(> .twemoji)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.4rem;
+}
+
+.md-typeset .label-card > p a:not(:first-child) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .md-typeset .label-card > p:has(> a:first-child > .twemoji):hover {
+    background: color-mix(in srgb, var(--md-label-card-color) 8%, transparent);
+  }
+}
+
+.md-typeset .label-card > p:has(> a:first-child > .twemoji) + ul {
+  margin-top: 0;
+  padding-left: 1.1rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.95em;
+}
+
+/* Variant apilada: l'etiqueta és una capçalera (útil en graelles i en mòbil) */
+.md-typeset .label-card.stacked,
+.md-typeset .label-card.stacked.accent {
+  display: block;
+  padding: 0 1rem 0.8rem;
+}
+
+.md-typeset .label-card.stacked::before,
+.md-typeset .label-card.stacked.accent::before {
+  position: static;
+  display: block;
+  width: auto;
+  margin: 0 -1rem 0.7rem;
+  padding: 0.5rem 1rem;
+}
+
+/* Variant amb títol: el primer element (títol o enllaç) fa d'etiqueta en lloc de data-label */
+.md-typeset .label-card.titled::before {
+  display: none;
+}
+
+.md-typeset .label-card.titled > :first-child {
+  grid-column: 1;
+  grid-row: 1 / span 30;
+  align-self: stretch;
+  margin: -0.8rem 0;
+  padding: 1.3rem 0.8rem;
+  background: var(--md-label-card-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.md-typeset .label-card.titled > :first-child,
+.md-typeset .label-card.titled > :first-child a {
+  color: var(--md-label-card-color);
+}
+
+.md-typeset .label-card.titled > :first-child .twemoji {
+  margin-right: 0.3rem;
+}
+
+/* Amb stacked (o en mòbil), el títol és una capçalera damunt del contingut */
+.md-typeset .label-card.stacked.titled > :first-child {
+  margin: 0 -1rem 0.7rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .md-typeset .label-card.titled > :first-child {
+    margin: 0 -1rem 0.7rem;
+    padding: 0.55rem 1rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* Dins d'una graella, la separació la dona la graella */
+.md-typeset .grid > .label-card {
+  margin: 0;
+}
+
+/* Mòbil: l'etiqueta passa a ser una capçalera */
+@media (max-width: 600px) {
+  .md-typeset .label-card,
+  .md-typeset .label-card.accent {
+    display: block;
+    padding: 0 1rem 0.8rem;
+  }
+
+  .md-typeset .label-card::before,
+  .md-typeset .label-card.accent::before {
+    position: static;
+    display: block;
+    width: auto;
+    margin: 0 -1rem 0.7rem;
+    padding: 0.5rem 1rem;
+  }
+}

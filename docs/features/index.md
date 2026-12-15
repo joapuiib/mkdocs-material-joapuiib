@@ -98,6 +98,14 @@ Recull de característiques i components proporcionats per aquest tema, basats e
 
     [:lucide-arrow-right: Documentació](linia_de_temps.md)
 
+-   :lucide-panel-left:{ .lg .middle } __Bloc amb etiqueta__
+
+    ---
+
+    Targeta amb una columna lateral per a l'etiqueta, per a índexs d'unitat.
+
+    [:lucide-arrow-right: Documentació](bloc_amb_etiqueta.md)
+
 -   :lucide-list-checks:{ .lg .middle } __Rúbrica__
 
     ---
