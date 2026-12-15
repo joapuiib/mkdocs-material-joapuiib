@@ -4,6 +4,7 @@
   --md-label-card-color: var(--md-primary-fg-color);
   --md-label-card-soft: color-mix(in srgb, var(--md-label-card-color) 7%, transparent);
   --md-label-card-bg: var(--md-default-bg-color);
+  --md-label-card-width: 7.5rem;
 }
 
 :nth-child(1 of .label-card) {
@@ -17,7 +18,7 @@
   position: relative;
   min-width: 0;
   margin: 0 0 1rem;
-  padding: 0.8rem 1rem 0.8rem 6.5rem;
+  padding: 0.8rem 1rem 0.8rem calc(var(--md-label-card-width) + 1rem);
   overflow: hidden;
   background: var(--md-label-card-bg);
   border: 0;
@@ -40,8 +41,9 @@
   position: absolute;
   inset: 0 auto 0 0;
   box-sizing: border-box;
-  width: 5.5rem;
+  width: var(--md-label-card-width);
   padding: 1rem 0.8rem;
+  overflow-wrap: normal;
   background: var(--md-label-card-soft);
   color: var(--md-label-card-color);
   font-size: 0.6rem;
@@ -62,12 +64,12 @@
 
 /* Variant ressaltada: barra arrodonida a l'esquerra */
 .md-typeset .label-card.accent {
-  padding-left: 6.35rem;
+  padding-left: calc(var(--md-label-card-width) + 0.85rem);
   border-left: 0.15rem solid var(--md-label-card-color);
 }
 
 .md-typeset .label-card.accent::before {
-  width: 5.35rem;
+  width: calc(var(--md-label-card-width) - 0.15rem);
   padding-left: 0.65rem;
 }
 
