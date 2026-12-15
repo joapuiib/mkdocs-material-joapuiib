@@ -9,172 +9,130 @@ Recull de característiques i components proporcionats per aquest tema, basats e
 
 > Referència: [:lucide-external-link: Authoring &mdash; MaterialX](https://jaywhj.github.io/mkdocs-materialx/reference/index.html)
 
-/// html | div.grid.cards
--   :lucide-house:{ .lg .middle } __Pàgina d'inici__
+/// html | div.grid
+//// html | div.label-card.stacked.titled
+:lucide-house: [Pàgina d'inici](pagina_inici.md)
 
-    ---
+Plantilla d'estil per a crear landings modernes amb hero, gradient i grid cards.
+////
 
-    Plantilla d'estil per a crear landings modernes amb hero, gradient i grid cards.
+//// html | div.label-card.stacked.titled
+:lucide-triangle-alert: [Admonicions](admonitions.md)
 
-    [:lucide-arrow-right: Documentació](pagina_inici.md)
+Blocs destacats per a notes, avisos, exemples i altres tipus de contingut.
+////
 
--   :lucide-triangle-alert:{ .lg .middle } __Admonicions__
+//// html | div.label-card.stacked.titled
+:lucide-circle-plus: [Anotacions](anotacions.md)
 
-    ---
+Notes inline numerades dins de paràgrafs, admonicions i blocs de codi.
+////
 
-    Blocs destacats per a notes, avisos, exemples i altres tipus de contingut.
+//// html | div.label-card.stacked.titled
+:lucide-braces: [Blocs de codi](blocs_de_codi.md)
 
-    [:lucide-arrow-right: Documentació](admonitions.md)
+Ressaltat de sintaxi, numeració de línies, ressaltat de línies i anotacions.
+////
 
--   :lucide-circle-plus:{ .lg .middle } __Anotacions__
+//// html | div.label-card.stacked.titled
+:lucide-list: [Llistes](llistes.md)
 
-    ---
+Llistes ordenades, no ordenades, de tasques i de passos, amb numeració alfabètica i romana.
+////
 
-    Notes inline numerades dins de paràgrafs, admonicions i blocs de codi.
+//// html | div.label-card.stacked.titled
+:lucide-table: [Taules](taules.md)
 
-    [:lucide-arrow-right: Documentació](anotacions.md)
+Taules estàndard i taules de quadrícula amb cel·les fusionades.
+////
 
--   :lucide-braces:{ .lg .middle } __Blocs de codi__
+//// html | div.label-card.stacked.titled
+:lucide-sigma: [Matemàtiques](matematiques.md)
 
-    ---
+Fórmules matemàtiques inline i en bloc amb KaTeX.
+////
 
-    Ressaltat de sintaxi, numeració de línies, ressaltat de línies i anotacions.
+//// html | div.label-card.stacked.titled
+:lucide-message-square-text: [Subtítols](subtitols.md)
 
-    [:lucide-arrow-right: Documentació](blocs_de_codi.md)
+Subtítols per a figures, taules i altres elements amb numeració automàtica.
+////
 
--   :lucide-list:{ .lg .middle } __Llistes__
+//// html | div.label-card.stacked.titled
+:lucide-image: [Imatges amb zoom](imatges_amb_zoom.md)
 
-    ---
+Visualització ampliada d'imatges amb GLightBox.
+////
 
-    Llistes ordenades, no ordenades, de tasques i de passos, amb numeració alfabètica i romana.
+//// html | div.label-card.stacked.titled
+:lucide-gallery-horizontal: [Carrusel](carrusel.md)
 
-    [:lucide-arrow-right: Documentació](llistes.md)
+Component de carrusel d'imatges amb navegació manual.
+////
 
--   :lucide-table:{ .lg .middle } __Taules__
+//// html | div.label-card.stacked.titled
+:lucide-timeline: [Línia de temps](linia_de_temps.md)
 
-    ---
+Component de línia de temps per a esdeveniments cronològics.
+////
 
-    Taules estàndard i taules de quadrícula amb cel·les fusionades.
+//// html | div.label-card.stacked.titled
+:lucide-panel-left: [Bloc amb etiqueta](bloc_amb_etiqueta.md)
 
-    [:lucide-arrow-right: Documentació](taules.md)
+Targeta amb una columna lateral per a l'etiqueta, per a índexs d'unitat.
+////
 
--   :lucide-sigma:{ .lg .middle } __Matemàtiques__
+//// html | div.label-card.stacked.titled
+:lucide-list-checks: [Rúbrica](rubrica.md)
 
-    ---
+Component per a rúbriques d'avaluació amb nivells i criteris.
+////
 
-    Fórmules matemàtiques inline i en bloc amb KaTeX.
+//// html | div.label-card.stacked.titled
+:lucide-case-sensitive: [Text](text.md)
 
-    [:lucide-arrow-right: Documentació](matematiques.md)
+Estils de text destacat: consells, advertències, colors i opacitat.
+////
 
--   :lucide-message-square-text:{ .lg .middle } __Subtítols__
+//// html | div.label-card.stacked.titled
+:lucide-table: [Disposicions](disposicions.md)
 
-    ---
+Components de columnes i graelles per a estructurar contingut.
+////
 
-    Subtítols per a figures, taules i altres elements amb numeració automàtica.
+//// html | div.label-card.stacked.titled
+:lucide-book-open: [Icones](icones/icones.md)
 
-    [:lucide-arrow-right: Documentació](subtitols.md)
+Icones de Material, Octicons, FontAwesome i Simple Icons.
+////
 
--   :lucide-image:{ .lg .middle } __Imatges amb zoom__
+//// html | div.label-card.stacked.titled
+:lucide-panels-top-left: [Capçalera i peu](capcalera_i_peu.md)
 
-    ---
+Plantilla `programacio.html` amb capçalera i peu personalitzats.
+////
 
-    Visualització ampliada d'imatges amb GLightBox.
+//// html | div.label-card.stacked.titled
+:lucide-file-badge: [Portada](portada.md)
 
-    [:lucide-arrow-right: Documentació](imatges_amb_zoom.md)
+Plantilla de portada per a documents imprimibles.
+////
 
--   :lucide-gallery-horizontal:{ .lg .middle } __Carrusel__
+//// html | div.label-card.stacked.titled
+:lucide-presentation: [Diapositives](diapositives.md)
 
-    ---
+Generació de presentacions amb Reveal.js a partir de Markdown.
+////
 
-    Component de carrusel d'imatges amb navegació manual.
+//// html | div.label-card.stacked.titled
+:lucide-clipboard-check: [Quiz exam](quiz_exam.md)
 
-    [:lucide-arrow-right: Documentació](carrusel.md)
+Exemple d'examen amb preguntes de tots els tipus i el quadre de progrés.
+////
 
--   :lucide-timeline:{ .lg .middle } __Línia de temps__
+//// html | div.label-card.stacked.titled
+:lucide-eye-off: [Esborranys](esborrany.md)
 
-    ---
-
-    Component de línia de temps per a esdeveniments cronològics.
-
-    [:lucide-arrow-right: Documentació](linia_de_temps.md)
-
--   :lucide-panel-left:{ .lg .middle } __Bloc amb etiqueta__
-
-    ---
-
-    Targeta amb una columna lateral per a l'etiqueta, per a índexs d'unitat.
-
-    [:lucide-arrow-right: Documentació](bloc_amb_etiqueta.md)
-
--   :lucide-list-checks:{ .lg .middle } __Rúbrica__
-
-    ---
-
-    Component per a rúbriques d'avaluació amb nivells i criteris.
-
-    [:lucide-arrow-right: Documentació](rubrica.md)
-
--   :lucide-case-sensitive:{ .lg .middle } __Text__
-
-    ---
-
-    Estils de text destacat: consells, advertències, colors i opacitat.
-
-    [:lucide-arrow-right: Documentació](text.md)
-
--   :lucide-table:{ .lg .middle } __Disposicions__
-
-    ---
-
-    Components de columnes i graelles per a estructurar contingut.
-
-    [:lucide-arrow-right: Documentació](disposicions.md)
-
--   :lucide-book-open:{ .lg .middle } __Icones__
-
-    ---
-
-    Icones de Material, Octicons, FontAwesome i Simple Icons.
-
-    [:lucide-arrow-right: Documentació](icones/icones.md)
-
--   :lucide-panels-top-left:{ .lg .middle } __Capçalera i peu__
-
-    ---
-
-    Plantilla `programacio.html` amb capçalera i peu personalitzats.
-
-    [:lucide-arrow-right: Documentació](capcalera_i_peu.md)
-
--   :lucide-file-badge:{ .lg .middle } __Portada__
-
-    ---
-
-    Plantilla de portada per a documents imprimibles.
-
-    [:lucide-arrow-right: Documentació](portada.md)
-
--   :lucide-presentation:{ .lg .middle } __Diapositives__
-
-    ---
-
-    Generació de presentacions amb Reveal.js a partir de Markdown.
-
-    [:lucide-arrow-right: Documentació](diapositives.md)
-
--   :lucide-clipboard-check:{ .lg .middle } __Quiz exam__
-
-    ---
-
-    Exemple d'examen amb preguntes de tots els tipus i el quadre de progrés.
-
-    [:lucide-arrow-right: Documentació](quiz_exam.md)
-
--   :lucide-eye-off:{ .lg .middle } __Esborranys__
-
-    ---
-
-    Marcar pàgines com a esborrany perquè no es publiquen.
-
-    [:lucide-arrow-right: Documentació](esborrany.md)
+Marcar pàgines com a esborrany perquè no es publiquen.
+////
 ///

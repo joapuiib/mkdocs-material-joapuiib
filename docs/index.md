@@ -22,28 +22,22 @@ Tema personalitzat basat en MaterialX, dissenyat per al material didàctic dels 
 
 Aquest lloc web recull les configuracions i extensions realitzades sobre el tema [MaterialX](https://jaywhj.github.io/mkdocs-materialx/) utilitzades per a la creació del [material didàctic dels diferents mòduls professionals](https://joapuiib.github.io/fp/), així com la documentació de les característiques implementades i les proporcionades pel tema original.
 
-/// html | div.grid.cards
--   :lucide-sparkles:{ .lg .middle } __Característiques__
+/// html | div.grid
+//// html | div.label-card.stacked.titled
+:lucide-sparkles: [Característiques](features/index.md)
 
-    ---
+Components, blocs i estils del tema basats en MaterialX i extensions de PyMdown.
+////
 
-    Components, blocs i estils del tema basats en MaterialX i extensions de PyMdown.
+//// html | div.label-card.stacked.titled
+:lucide-puzzle: [Extensions](extensions/index.md)
 
-    [:lucide-arrow-right: Veure característiques](features/index.md)
+Extensions de Python-Markdown personalitzades: numeració, codi col·lapsable, emoji.
+////
 
--   :lucide-puzzle:{ .lg .middle } __Extensions__
+//// html | div.label-card.stacked.titled
+:lucide-plug: [Plugins](plugins/index.md)
 
-    ---
-
-    Extensions de Python-Markdown personalitzades: numeració, codi col·lapsable, emoji.
-
-    [:lucide-arrow-right: Veure extensions](extensions/index.md)
-
--   :lucide-plug:{ .lg .middle } __Plugins__
-
-    ---
-
-    Plugins de MkDocs personalitzats: badges, filters, functions, environment, section icons.
-
-    [:lucide-arrow-right: Veure plugins](plugins/index.md)
+Plugins de MkDocs personalitzats: badges, filters, functions, environment, section icons.
+////
 ///

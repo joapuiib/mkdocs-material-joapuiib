@@ -9,68 +9,52 @@ Plugins de [MkDocs](https://www.mkdocs.org/dev-guide/plugins/) que afegeixen fun
 
 > Referència: [:lucide-external-link: Plugins &mdash; MaterialX](https://jaywhj.github.io/mkdocs-materialx/plugins/index.html)
 
-/// html | div.grid.cards
--   :lucide-badge-info:{ .lg .middle } __Badges__
+/// html | div.grid
+//// html | div.label-card.stacked.titled
+:lucide-badge-info: [Badges](badges.md)
 
-    ---
+Etiquetes per a paquets, branques, avaluacions i tags.
+////
 
-    Etiquetes per a paquets, branques, avaluacions i tags.
+//// html | div.label-card.stacked.titled
+:lucide-lock: [Access](access.md)
 
-    [:lucide-arrow-right: Documentació](badges.md)
+Contrasenyes, usuaris, grups i finestres de temps per a protegir pàgines.
+////
 
--   :lucide-lock:{ .lg .middle } __Access__
+//// html | div.label-card.stacked.titled
+:lucide-filter: [Filters](filters.md)
 
-    ---
+Filtres Jinja personalitzats per a les plantilles.
+////
 
-    Contrasenyes, usuaris, grups i finestres de temps per a protegir pàgines.
+//// html | div.label-card.stacked.titled
+:lucide-square-function: [Functions](functions.md)
 
-    [:lucide-arrow-right: Documentació](access.md)
+Funcions invocables des de Markdown amb sintaxi `!function args`.
+////
 
--   :lucide-filter:{ .lg .middle } __Filters__
+//// html | div.label-card.stacked.titled
+:lucide-server: [Environment](environment.md)
 
-    ---
+Variable de context `build` per saber si s'està construint el lloc.
+////
 
-    Filtres Jinja personalitzats per a les plantilles.
+//// html | div.label-card.stacked.titled
+:lucide-pencil: [Section icons](sectionicons.md)
 
-    [:lucide-arrow-right: Documentació](filters.md)
+Filtres Jinja per a extreure icones del títol de seccions a la navegació.
+////
 
--   :lucide-square-function:{ .lg .middle } __Functions__
+//// html | div.label-card.stacked.titled
+:lucide-share-2: [Social cards](social.md)
 
-    ---
+Disposició compartida per a les targetes socials, amb colors derivats de la paleta del tema.
+////
 
-    Funcions invocables des de Markdown amb sintaxi `!function args`.
+//// html | div.label-card.stacked.titled
+:lucide-link: [Xref](xref.md)
 
-    [:lucide-arrow-right: Documentació](functions.md)
-
--   :lucide-server:{ .lg .middle } __Environment__
-
-    ---
-
-    Variable de context `build` per saber si s'està construint el lloc.
-
-    [:lucide-arrow-right: Documentació](environment.md)
-
--   :lucide-pencil:{ .lg .middle } __Section icons__
-
-    ---
-
-    Filtres Jinja per a extreure icones del títol de seccions a la navegació.
-
-    [:lucide-arrow-right: Documentació](sectionicons.md)
-
--   :lucide-share-2:{ .lg .middle } __Social cards__
-
-    ---
-
-    Disposició compartida per a les targetes socials, amb colors derivats de la paleta del tema.
-
-    [:lucide-arrow-right: Documentació](social.md)
-
--   :lucide-link:{ .lg .middle } __Xref__
-
-    ---
-
-    Referències a figures i taules pel seu identificador, amb vista prèvia.
-
-    [:lucide-arrow-right: Documentació](xref.md)
+Referències a figures i taules pel seu identificador, amb vista prèvia.
+////
 ///

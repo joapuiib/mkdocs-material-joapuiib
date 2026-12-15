@@ -182,8 +182,22 @@
 }
 
 /* Dins d'una graella, la separació la dona la graella */
+.md-typeset .grid:has(> .label-card) {
+  grid-gap: 1rem;
+}
+
 .md-typeset .grid > .label-card {
   margin: 0;
+  box-shadow: var(--md-shadow-z1);
+}
+
+.md-typeset .grid > .label-card.stacked {
+  padding-bottom: 1rem;
+}
+
+.md-typeset .grid > .label-card.stacked.titled > :first-child {
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.9rem;
 }
 
 /* Mòbil: l'etiqueta passa a ser una capçalera */

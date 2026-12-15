@@ -11,66 +11,52 @@ Extensions de [Python-Markdown](https://python-markdown.github.io/extensions/) q
 
 ## Extensions personalitzades
 
-/// html | div.grid.cards
--   :lucide-list-ordered:{ .lg .middle } __Numeració de capçaleres__
+/// html | div.grid
+//// html | div.label-card.stacked.titled
+:lucide-list-ordered: [Numeració de capçaleres](numeracio_capcaleres.md)
 
-    ---
+Numeració automàtica de seccions als títols del document (`1.`, `1.1.`, ...).
+////
 
-    Numeració automàtica de seccions als títols del document (`1.`, `1.1.`, ...).
+//// html | div.label-card.stacked.titled
+:lucide-smile: [Emoji](emoji.md)
 
-    [:lucide-arrow-right: Documentació](numeracio_capcaleres.md)
+Índex d'emojis i icones personalitzades del tema integrades amb pymdownx.
+////
 
--   :lucide-smile:{ .lg .middle } __Emoji__
+//// html | div.label-card.stacked.titled
+:lucide-calendar-days: [Calendar](calendar.md)
 
-    ---
+Bloc `/// calendar` que renderitza calendaris a partir de configuració TOML, amb dies festius, rangs i suport multi-idioma.
+////
 
-    Índex d'emojis i icones personalitzades del tema integrades amb pymdownx.
+//// html | div.label-card.stacked.titled
+:lucide-circle-help: [Quiz](quiz.md)
 
-    [:lucide-arrow-right: Documentació](emoji.md)
+Bloc `/// quiz` amb preguntes tipus test interactives que només mostren la solució quan s'encerten.
+////
 
--   :lucide-calendar-days:{ .lg .middle } __Calendar__
+//// html | div.label-card.stacked.titled
+:lucide-clipboard-check: [Examen](exam.md)
 
-    ---
+Bloc `/// exam` per fer exàmens en el navegador sense la solució en l'HTML i exportar les respostes xifrades.
+////
 
-    Bloc `/// calendar` que renderitza calendaris a partir de configuració TOML, amb dies festius, rangs i suport multi-idioma.
+//// html | div.label-card.stacked.titled
+:lucide-square-terminal: [Terminal de Git](git-terminal.md)
 
-    [:lucide-arrow-right: Documentació](calendar.md)
-
--   :lucide-circle-help:{ .lg .middle } __Quiz__
-
-    ---
-
-    Bloc `/// quiz` amb preguntes tipus test interactives que només mostren la solució quan s'encerten.
-
-    [:lucide-arrow-right: Documentació](quiz.md)
-
--   :lucide-clipboard-check:{ .lg .middle } __Examen__
-
-    ---
-
-    Bloc `/// exam` per fer exàmens en el navegador sense la solució en l'HTML i exportar les respostes xifrades.
-
-    [:lucide-arrow-right: Documentació](exam.md)
-
--   :lucide-square-terminal:{ .lg .middle } __Terminal de Git__
-
-    ---
-
-    Bloc `/// git-terminal` amb un simulador de Git en el navegador que comprova els passos dels exercicis.
-
-    [:lucide-arrow-right: Documentació](git-terminal.md)
+Bloc `/// git-terminal` amb un simulador de Git en el navegador que comprova els passos dels exercicis.
+////
 ///
 
 ## Extensions de tercers
 
 El tema també inclou un conjunt d'extensions de tercers preinstal·lades i configurades.
 
-/// html | div.grid.cards
--   :lucide-package:{ .lg .middle } __Llistat complet__
+/// html | div.grid
+//// html | div.label-card.stacked.titled
+:lucide-package: [Llistat complet](extensions_de_tercers.md)
 
-    ---
-
-    Python-Markdown integrades, PyMdown Extensions i altres paquets de tercers.
-
-    [:lucide-arrow-right: Veure llistat](extensions_de_tercers.md)
+Python-Markdown integrades, PyMdown Extensions i altres paquets de tercers.
+////
 ///
