@@ -1,0 +1,29 @@
+/* Graelles amb un nombre fix de columnes: .grid.grid-N (N = 2..6).
+   Sense aquestes classes, .grid fa servir les columnes automàtiques de Material. */
+
+.md-typeset .grid.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.md-typeset .grid.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.md-typeset .grid.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.md-typeset .grid.grid-5 { grid-template-columns: repeat(5, 1fr); }
+.md-typeset .grid.grid-6 { grid-template-columns: repeat(6, 1fr); }
+
+/* Tauleta: les graelles de 3 o més columnes passen a 2 */
+@media (max-width: 1100px) {
+  .md-typeset .grid.grid-3,
+  .md-typeset .grid.grid-4,
+  .md-typeset .grid.grid-5,
+  .md-typeset .grid.grid-6 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Mòbil: una sola columna */
+@media (max-width: 600px) {
+  .md-typeset .grid.grid-2,
+  .md-typeset .grid.grid-3,
+  .md-typeset .grid.grid-4,
+  .md-typeset .grid.grid-5,
+  .md-typeset .grid.grid-6 {
+    grid-template-columns: 1fr;
+  }
+}
