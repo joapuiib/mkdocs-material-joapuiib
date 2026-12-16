@@ -183,6 +183,31 @@
   }
 }
 
+/* Variant interactiva: ombra i borde suau en passar el ratolí o rebre el focus */
+.md-typeset .label-card.hover {
+  outline: 0.05rem solid transparent;
+  outline-offset: -0.05rem;
+  transition: box-shadow 250ms, outline-color 250ms;
+}
+
+.md-typeset .label-card.hover:hover,
+.md-typeset .label-card.hover:focus-within {
+  outline-color: color-mix(in srgb, var(--md-label-card-color) 50%, transparent);
+  box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.18);
+}
+
+/* Amb títol enllaçat, tota la targeta és clicable */
+.md-typeset .label-card.hover.titled > :first-child a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.md-typeset .label-card.hover.titled > :not(:first-child) a {
+  position: relative;
+  z-index: 1;
+}
+
 /* Dins d'una graella, la separació la dona la graella */
 .md-typeset .grid:has(> .label-card) {
   grid-gap: 1rem;

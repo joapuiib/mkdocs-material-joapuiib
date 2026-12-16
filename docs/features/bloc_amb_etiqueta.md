@@ -191,6 +191,23 @@ La classe `titled` fa que el primer element del bloc (un títol o un enllaç) oc
     ///
     ```
 
+## Ressaltat en passar el ratolí
+
+La classe `hover` augmenta l'ombra del bloc i mostra una vora suau del mateix color que l'etiqueta
+quan el ratolí passa per damunt o quan un enllaç del bloc rep el focus. Combinada amb `titled`,
+si el títol és un enllaç, tot el bloc és clicable.
+
+/// html | div.label-card.hover[data-label="Recursos"]
+[:lucide-file-text: Apunts de la unitat](#)
+///
+
+??? example ":simple-markdown: Markdown"
+    ```md
+    /// html | div.label-card.hover[data-label="Recursos"]
+    [:lucide-file-text: Apunts de la unitat](#)
+    ///
+    ```
+
 ## Opcions
 
 | Opció                      | Descripció                                                   |
@@ -199,4 +216,5 @@ La classe `titled` fa que el primer element del bloc (un títol o un enllaç) oc
 | `stacked`                  | Posa l'etiqueta com a capçalera damunt del contingut.        |
 | `titled`                   | El primer element fa d'etiqueta (pot ser un enllaç), en lloc de `data-label`. |
 | `accent`                   | Ressalta el bloc amb una barra a l'esquerra.                 |
+| `hover`                    | Augmenta l'ombra i mostra una vora suau en passar el ratolí. |
 | `success`, `info`, `error` | Canvien el color de l'etiqueta i de la barra.                |
